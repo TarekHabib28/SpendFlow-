@@ -1,1362 +1,1362 @@
 name: Build SpendFlow Android APK
 
 on:
-push:
-branches: [ main, master ]
-workflow_dispatch:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
-build-apk:
-runs-on: ubuntu-latest
+  build-apk:
+    runs-on: ubuntu-latest
 
-steps:
-  - name: Set up JDK 17
-    uses: actions/setup-java@v4
-    with:
-      java-version: '17'
-      distribution: 'temurin'
+    steps:
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
 
-  - name: Set up Android SDK
-    uses: android-actions/setup-android@v3
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-  - name: Set up Gradle 8.7
-    uses: gradle/actions/setup-gradle@v4
-    with:
-      gradle-version: '8.7'
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
 
-  - name: Generate Native Android Project Files
-    run: |
-      mkdir -p app/src/main/java/com/spendflow/tracker
-      mkdir -p app/src/main/res/layout
-      mkdir -p app/src/main/res/drawable
-      mkdir -p app/src/main/res/values
-      mkdir -p app/src/main/res/xml
+      - name: Generate Native Android Project Files
+        run: |
+          mkdir -p app/src/main/java/com/spendflow/tracker
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/xml
 
-      cat << 'EOF' > settings.gradle.kts
-      pluginManagement {
-          repositories {
-              google()
-              mavenCentral()
-              gradlePluginPortal()
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
           }
-      }
-      dependencyResolutionManagement {
-          repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-          repositories {
-              google()
-              mavenCentral()
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
           }
-      }
-      rootProject.name = "SpendFlow"
-      include(":app")
-      EOF
+          rootProject.name = "SpendFlow"
+          include(":app")
+          EOF
 
-      cat << 'EOF' > build.gradle.kts
-      plugins {
-          id("com.android.application") version "8.5.2" apply false
-          id("org.jetbrains.kotlin.android") version "1.9.24" apply false
-      }
-      EOF
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
 
-      cat << 'EOF' > gradle.properties
-      org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-      android.useAndroidX=true
-      kotlin.code.style=official
-      android.nonTransitiveRClass=true
-      EOF
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          kotlin.code.style=official
+          android.nonTransitiveRClass=true
+          EOF
 
-      cat << 'EOF' > app/build.gradle.kts
-      plugins {
-          id("com.android.application")
-          id("org.jetbrains.kotlin.android")
-      }
-
-      android {
-          namespace = "com.spendflow.tracker"
-          compileSdk = 34
-
-          defaultConfig {
-              applicationId = "com.spendflow.tracker"
-              minSdk = 24
-              targetSdk = 34
-              versionCode = 1
-              versionName = "1.0"
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
           }
 
-          buildTypes {
-              release {
-                  isMinifyEnabled = false
+          android {
+              namespace = "com.spendflow.tracker"
+              compileSdk = 34
+
+              defaultConfig {
+                  applicationId = "com.spendflow.tracker"
+                  minSdk = 24
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+
+              buildTypes {
+                  release {
+                      isMinifyEnabled = false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = "17"
               }
           }
 
-          compileOptions {
-              sourceCompatibility = JavaVersion.VERSION_17
-              targetCompatibility = JavaVersion.VERSION_17
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.appcompat:appcompat:1.7.0")
+              implementation("com.google.android.material:material:1.12.0")
+              implementation("androidx.recyclerview:recyclerview:1.3.2")
           }
+          EOF
 
-          kotlinOptions {
-              jvmTarget = "17"
-          }
-      }
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-      dependencies {
-          implementation("androidx.core:core-ktx:1.13.1")
-          implementation("androidx.appcompat:appcompat:1.7.0")
-          implementation("com.google.android.material:material:1.12.0")
-          implementation("androidx.recyclerview:recyclerview:1.3.2")
-      }
-      EOF
+              <application
+                  android:allowBackup="true"
+                  android:icon="@drawable/ic_launcher"
+                  android:label="SpendFlow"
+                  android:roundIcon="@drawable/ic_launcher"
+                  android:supportsRtl="false"
+                  android:theme="@style/Theme.SpendFlow">
 
-      cat << 'EOF' > app/src/main/AndroidManifest.xml
-      <?xml version="1.0" encoding="utf-8"?>
-      <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTop"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
 
-          <application
-              android:allowBackup="true"
-              android:icon="@drawable/ic_launcher"
-              android:label="SpendFlow"
-              android:roundIcon="@drawable/ic_launcher"
-              android:supportsRtl="false"
-              android:theme="@style/Theme.SpendFlow">
+                  <receiver
+                      android:name=".SpendFlowWidgetProvider"
+                      android:exported="true"
+                      android:label="SpendFlow Monthly Widget">
+                      <intent-filter>
+                          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.appwidget.provider"
+                          android:resource="@xml/spendflow_widget_info" />
+                  </receiver>
 
-              <activity
-                  android:name=".MainActivity"
-                  android:exported="true"
-                  android:launchMode="singleTop"
-                  android:windowSoftInputMode="adjustResize">
-                  <intent-filter>
-                      <action android:name="android.intent.action.MAIN" />
-                      <category android:name="android.intent.category.LAUNCHER" />
-                  </intent-filter>
-              </activity>
+              </application>
+          </manifest>
+          EOF
 
-              <receiver
-                  android:name=".SpendFlowWidgetProvider"
-                  android:exported="true"
-                  android:label="SpendFlow Monthly Widget">
-                  <intent-filter>
-                      <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                  </intent-filter>
-                  <meta-data
-                      android:name="android.appwidget.provider"
-                      android:resource="@xml/spendflow_widget_info" />
-              </receiver>
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#4F46E5"
+                  android:pathData="M0,0h108v108h-108z" />
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M56,28h-4v6.2c-6.8,0.8 -12,5.3 -12,11.6 0,6.8 5.2,10.2 13.4,12.2 6.8,1.6 8.2,3.8 8.2,6.4 0,2.8 -2.5,5.2 -7.6,5.2 -5.2,0 -8.2,-2.2 -9.2,-6h-6.6c0.9,6.2 5.4,10.2 12.8,11.2V80h4v-5.2c7.2,-0.9 12.8,-5.4 12.8,-11.8 0,-7.4 -5.4,-10.6 -13.6,-12.5 -6.2,-1.5 -7.8,-3.3 -7.8,-5.8 0,-2.6 2.3,-4.8 6.8,-4.8 4.6,0 7,2 7.8,5.2h6.4c-0.8,-5.4 -4.6,-9.4 -11.4,-10.8V28z" />
+          </vector>
+          EOF
 
-          </application>
-      </manifest>
-      EOF
+          cat << 'EOF' > app/src/main/res/drawable/bg_balance_card.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <gradient
+                  android:angle="135"
+                  android:startColor="#1E1B4B"
+                  android:centerColor="#312E81"
+                  android:endColor="#4338CA" />
+              <corners android:radius="22dp" />
+          </shape>
+          EOF
 
-      cat << 'EOF' > app/src/main/res/drawable/ic_launcher.xml
-      <vector xmlns:android="http://schemas.android.com/apk/res/android"
-          android:width="108dp"
-          android:height="108dp"
-          android:viewportWidth="108"
-          android:viewportHeight="108">
-          <path
-              android:fillColor="#4F46E5"
-              android:pathData="M0,0h108v108h-108z" />
-          <path
-              android:fillColor="#FFFFFF"
-              android:pathData="M56,28h-4v6.2c-6.8,0.8 -12,5.3 -12,11.6 0,6.8 5.2,10.2 13.4,12.2 6.8,1.6 8.2,3.8 8.2,6.4 0,2.8 -2.5,5.2 -7.6,5.2 -5.2,0 -8.2,-2.2 -9.2,-6h-6.6c0.9,6.2 5.4,10.2 12.8,11.2V80h4v-5.2c7.2,-0.9 12.8,-5.4 12.8,-11.8 0,-7.4 -5.4,-10.6 -13.6,-12.5 -6.2,-1.5 -7.8,-3.3 -7.8,-5.8 0,-2.6 2.3,-4.8 6.8,-4.8 4.6,0 7,2 7.8,5.2h6.4c-0.8,-5.4 -4.6,-9.4 -11.4,-10.8V28z" />
-      </vector>
-      EOF
+          cat << 'EOF' > app/src/main/res/drawable/bg_surface_card.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#FFFFFF" />
+              <stroke android:width="1dp" android:color="#E2E8F0" />
+              <corners android:radius="16dp" />
+          </shape>
+          EOF
 
-      cat << 'EOF' > app/src/main/res/drawable/bg_balance_card.xml
-      <?xml version="1.0" encoding="utf-8"?>
-      <shape xmlns:android="http://schemas.android.com/apk/res/android"
-          android:shape="rectangle">
-          <gradient
-              android:angle="135"
-              android:startColor="#1E1B4B"
-              android:centerColor="#312E81"
-              android:endColor="#4338CA" />
-          <corners android:radius="22dp" />
-      </shape>
-      EOF
+          cat << 'EOF' > app/src/main/res/drawable/bg_widget.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#E6131C31" />
+              <stroke android:width="1dp" android:color="#33FFFFFF" />
+              <corners android:radius="20dp" />
+          </shape>
+          EOF
 
-      cat << 'EOF' > app/src/main/res/drawable/bg_surface_card.xml
-      <?xml version="1.0" encoding="utf-8"?>
-      <shape xmlns:android="http://schemas.android.com/apk/res/android"
-          android:shape="rectangle">
-          <solid android:color="#FFFFFF" />
-          <stroke android:width="1dp" android:color="#E2E8F0" />
-          <corners android:radius="16dp" />
-      </shape>
-      EOF
+          cat << 'EOF' > app/src/main/res/drawable/bg_btn_green.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#059669" />
+              <corners android:radius="14dp" />
+          </shape>
+          EOF
 
-      cat << 'EOF' > app/src/main/res/drawable/bg_widget.xml
-      <?xml version="1.0" encoding="utf-8"?>
-      <shape xmlns:android="http://schemas.android.com/apk/res/android"
-          android:shape="rectangle">
-          <solid android:color="#E6131C31" />
-          <stroke android:width="1dp" android:color="#33FFFFFF" />
-          <corners android:radius="20dp" />
-      </shape>
-      EOF
+          cat << 'EOF' > app/src/main/res/drawable/bg_btn_red.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#E11D48" />
+              <corners android:radius="14dp" />
+          </shape>
+          EOF
 
-      cat << 'EOF' > app/src/main/res/drawable/bg_btn_green.xml
-      <?xml version="1.0" encoding="utf-8"?>
-      <shape xmlns:android="http://schemas.android.com/apk/res/android"
-          android:shape="rectangle">
-          <solid android:color="#059669" />
-          <corners android:radius="14dp" />
-      </shape>
-      EOF
+          cat << 'EOF' > app/src/main/res/values/themes.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.SpendFlow" parent="Theme.Material3.Light.NoActionBar">
+                  <item name="colorPrimary">#4F46E5</item>
+                  <item name="android:statusBarColor">#0F172A</item>
+                  <item name="android:windowBackground">#F8FAFC</item>
+              </style>
+          </resources>
+          EOF
 
-      cat << 'EOF' > app/src/main/res/drawable/bg_btn_red.xml
-      <?xml version="1.0" encoding="utf-8"?>
-      <shape xmlns:android="http://schemas.android.com/apk/res/android"
-          android:shape="rectangle">
-          <solid android:color="#E11D48" />
-          <corners android:radius="14dp" />
-      </shape>
-      EOF
+          cat << 'EOF' > app/src/main/res/xml/spendflow_widget_info.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="250dp"
+              android:minHeight="110dp"
+              android:targetCellWidth="4"
+              android:targetCellHeight="2"
+              android:updatePeriodMillis="1800000"
+              android:initialLayout="@layout/widget_spendflow"
+              android:resizeMode="horizontal|vertical"
+              android:widgetCategory="home_screen" />
+          EOF
 
-      cat << 'EOF' > app/src/main/res/values/themes.xml
-      <?xml version="1.0" encoding="utf-8"?>
-      <resources>
-          <style name="Theme.SpendFlow" parent="Theme.Material3.Light.NoActionBar">
-              <item name="colorPrimary">#4F46E5</item>
-              <item name="android:statusBarColor">#0F172A</item>
-              <item name="android:windowBackground">#F8FAFC</item>
-          </style>
-      </resources>
-      EOF
-
-      cat << 'EOF' > app/src/main/res/xml/spendflow_widget_info.xml
-      <?xml version="1.0" encoding="utf-8"?>
-      <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-          android:minWidth="250dp"
-          android:minHeight="110dp"
-          android:targetCellWidth="4"
-          android:targetCellHeight="2"
-          android:updatePeriodMillis="1800000"
-          android:initialLayout="@layout/widget_spendflow"
-          android:resizeMode="horizontal|vertical"
-          android:widgetCategory="home_screen" />
-      EOF
-
-      cat << 'EOF' > app/src/main/res/layout/widget_spendflow.xml
-      <?xml version="1.0" encoding="utf-8"?>
-      <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-          android:id="@+id/widgetRoot"
-          android:layout_width="match_parent"
-          android:layout_height="match_parent"
-          android:background="@drawable/bg_widget"
-          android:orientation="vertical"
-          android:padding="14dp">
-
-          <LinearLayout
+          cat << 'EOF' > app/src/main/res/layout/widget_spendflow.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/widgetRoot"
               android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:orientation="horizontal">
-
-              <TextView
-                  android:layout_width="0dp"
-                  android:layout_height="wrap_content"
-                  android:layout_weight="1"
-                  android:text="SPENDFLOW"
-                  android:textColor="#94A3B8"
-                  android:textSize="11sp"
-                  android:textStyle="bold" />
-
-              <TextView
-                  android:id="@+id/widgetMonth"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="THIS MONTH"
-                  android:textColor="#A5B4FC"
-                  android:textSize="11sp"
-                  android:textStyle="bold" />
-          </LinearLayout>
-
-          <TextView
-              android:id="@+id/widgetBalance"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:layout_marginTop="4dp"
-              android:text="$0.00"
-              android:textColor="#FFFFFF"
-              android:textSize="26sp"
-              android:textStyle="bold" />
-
-          <LinearLayout
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:layout_marginTop="4dp"
-              android:orientation="horizontal">
-
-              <TextView
-                  android:id="@+id/widgetIncome"
-                  android:layout_width="0dp"
-                  android:layout_height="wrap_content"
-                  android:layout_weight="1"
-                  android:text="▲ $0.00"
-                  android:textColor="#34D399"
-                  android:textSize="12sp"
-                  android:textStyle="bold" />
-
-              <TextView
-                  android:id="@+id/widgetExpense"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="▼ $0.00"
-                  android:textColor="#FB7185"
-                  android:textSize="12sp"
-                  android:textStyle="bold" />
-          </LinearLayout>
-
-          <LinearLayout
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:layout_marginTop="10dp"
-              android:orientation="horizontal">
-
-              <TextView
-                  android:id="@+id/widgetBtnAdd"
-                  android:layout_width="0dp"
-                  android:layout_height="38dp"
-                  android:layout_marginEnd="6dp"
-                  android:layout_weight="1"
-                  android:background="@drawable/bg_btn_green"
-                  android:gravity="center"
-                  android:text="+ Add"
-                  android:textColor="#FFFFFF"
-                  android:textSize="13sp"
-                  android:textStyle="bold" />
-
-              <TextView
-                  android:id="@+id/widgetBtnSub"
-                  android:layout_width="0dp"
-                  android:layout_height="38dp"
-                  android:layout_marginStart="6dp"
-                  android:layout_weight="1"
-                  android:background="@drawable/bg_btn_red"
-                  android:gravity="center"
-                  android:text="− Spend"
-                  android:textColor="#FFFFFF"
-                  android:textSize="13sp"
-                  android:textStyle="bold" />
-          </LinearLayout>
-      </LinearLayout>
-      EOF
-
-      cat << 'EOF' > app/src/main/res/layout/activity_main.xml
-      <?xml version="1.0" encoding="utf-8"?>
-      <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-          android:layout_width="match_parent"
-          android:layout_height="match_parent"
-          android:background="#F8FAFC"
-          android:fillViewport="true">
-
-          <LinearLayout
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
+              android:layout_height="match_parent"
+              android:background="@drawable/bg_widget"
               android:orientation="vertical"
-              android:padding="16dp">
+              android:padding="14dp">
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:gravity="center_vertical"
-                  android:orientation="horizontal"
-                  android:paddingBottom="12dp">
+                  android:orientation="horizontal">
 
-                  <LinearLayout
+                  <TextView
                       android:layout_width="0dp"
                       android:layout_height="wrap_content"
                       android:layout_weight="1"
-                      android:orientation="vertical">
+                      android:text="SPENDFLOW"
+                      android:textColor="#94A3B8"
+                      android:textSize="11sp"
+                      android:textStyle="bold" />
 
-                      <TextView
-                          android:layout_width="wrap_content"
-                          android:layout_height="wrap_content"
-                          android:text="SpendFlow"
-                          android:textColor="#0F172A"
-                          android:textSize="22sp"
-                          android:textStyle="bold" />
-
-                      <TextView
-                          android:layout_width="wrap_content"
-                          android:layout_height="wrap_content"
-                          android:text="Monthly Expense Tracker"
-                          android:textColor="#64748B"
-                          android:textSize="12sp" />
-                  </LinearLayout>
-
-                  <Button
-                      android:id="@+id/btnCurrency"
-                      style="@style/Widget.Material3.Button.OutlinedButton"
+                  <TextView
+                      android:id="@+id/widgetMonth"
                       android:layout_width="wrap_content"
-                      android:layout_height="40dp"
-                      android:layout_marginEnd="6dp"
-                      android:minWidth="48dp"
-                      android:paddingStart="10dp"
-                      android:paddingEnd="10dp"
-                      android:text="$"
-                      android:textColor="#0F172A"
-                      android:textSize="13sp" />
-
-                  <Button
-                      android:id="@+id/btnCategories"
-                      style="@style/Widget.Material3.Button.TonalButton"
-                      android:layout_width="wrap_content"
-                      android:layout_height="40dp"
-                      android:paddingStart="14dp"
-                      android:paddingEnd="14dp"
-                      android:text="Categories"
-                      android:textSize="13sp" />
+                      android:layout_height="wrap_content"
+                      android:text="THIS MONTH"
+                      android:textColor="#A5B4FC"
+                      android:textSize="11sp"
+                      android:textStyle="bold" />
               </LinearLayout>
 
-              <LinearLayout
+              <TextView
+                  android:id="@+id/widgetBalance"
                   android:layout_width="match_parent"
-                  android:layout_height="48dp"
-                  android:layout_marginBottom="14dp"
-                  android:background="@drawable/bg_surface_card"
-                  android:gravity="center_vertical"
-                  android:orientation="horizontal"
-                  android:paddingStart="8dp"
-                  android:paddingEnd="8dp">
-
-                  <TextView
-                      android:id="@+id/btnPrevMonth"
-                      android:layout_width="40dp"
-                      android:layout_height="40dp"
-                      android:gravity="center"
-                      android:text="‹"
-                      android:textColor="#0F172A"
-                      android:textSize="24sp"
-                      android:textStyle="bold" />
-
-                  <TextView
-                      android:id="@+id/tvCurrentMonth"
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:gravity="center"
-                      android:text="December 2026"
-                      android:textColor="#0F172A"
-                      android:textSize="16sp"
-                      android:textStyle="bold" />
-
-                  <TextView
-                      android:id="@+id/btnNextMonth"
-                      android:layout_width="40dp"
-                      android:layout_height="40dp"
-                      android:gravity="center"
-                      android:text="›"
-                      android:textColor="#0F172A"
-                      android:textSize="24sp"
-                      android:textStyle="bold" />
-              </LinearLayout>
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="4dp"
+                  android:text="$0.00"
+                  android:textColor="#FFFFFF"
+                  android:textSize="26sp"
+                  android:textStyle="bold" />
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:layout_marginBottom="14dp"
-                  android:background="@drawable/bg_balance_card"
-                  android:orientation="vertical"
-                  android:padding="20dp">
+                  android:layout_marginTop="4dp"
+                  android:orientation="horizontal">
 
                   <TextView
-                      android:layout_width="wrap_content"
+                      android:id="@+id/widgetIncome"
+                      android:layout_width="0dp"
                       android:layout_height="wrap_content"
-                      android:text="MONTHLY BALANCE"
-                      android:textColor="#C7D2FE"
+                      android:layout_weight="1"
+                      android:text="▲ $0.00"
+                      android:textColor="#34D399"
                       android:textSize="12sp"
                       android:textStyle="bold" />
 
                   <TextView
-                      android:id="@+id/tvBalance"
+                      android:id="@+id/widgetExpense"
                       android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
-                      android:layout_marginTop="4dp"
-                      android:layout_marginBottom="16dp"
-                      android:text="$0.00"
-                      android:textColor="#FFFFFF"
-                      android:textSize="34sp"
+                      android:text="▼ $0.00"
+                      android:textColor="#FB7185"
+                      android:textSize="12sp"
                       android:textStyle="bold" />
-
-                  <LinearLayout
-                      android:layout_width="match_parent"
-                      android:layout_height="wrap_content"
-                      android:orientation="horizontal">
-
-                      <LinearLayout
-                          android:layout_width="0dp"
-                          android:layout_height="wrap_content"
-                          android:layout_weight="1"
-                          android:orientation="vertical">
-
-                          <TextView
-                              android:layout_width="wrap_content"
-                              android:layout_height="wrap_content"
-                              android:text="Income"
-                              android:textColor="#A5B4FC"
-                              android:textSize="12sp" />
-
-                          <TextView
-                              android:id="@+id/tvIncome"
-                              android:layout_width="wrap_content"
-                              android:layout_height="wrap_content"
-                              android:text="+$0.00"
-                              android:textColor="#6EE7B7"
-                              android:textSize="17sp"
-                              android:textStyle="bold" />
-                      </LinearLayout>
-
-                      <LinearLayout
-                          android:layout_width="0dp"
-                          android:layout_height="wrap_content"
-                          android:layout_weight="1"
-                          android:orientation="vertical">
-
-                          <TextView
-                              android:layout_width="wrap_content"
-                              android:layout_height="wrap_content"
-                              android:text="Expenses"
-                              android:textColor="#A5B4FC"
-                              android:textSize="12sp" />
-
-                          <TextView
-                              android:id="@+id/tvExpense"
-                              android:layout_width="wrap_content"
-                              android:layout_height="wrap_content"
-                              android:text="-$0.00"
-                              android:textColor="#FDA4AF"
-                              android:textSize="17sp"
-                              android:textStyle="bold" />
-                      </LinearLayout>
-                  </LinearLayout>
               </LinearLayout>
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:layout_marginBottom="20dp"
+                  android:layout_marginTop="10dp"
                   android:orientation="horizontal">
 
                   <TextView
-                      android:id="@+id/btnAddMoney"
+                      android:id="@+id/widgetBtnAdd"
                       android:layout_width="0dp"
-                      android:layout_height="52dp"
+                      android:layout_height="38dp"
                       android:layout_marginEnd="6dp"
                       android:layout_weight="1"
                       android:background="@drawable/bg_btn_green"
                       android:gravity="center"
-                      android:text="+ Add Money"
+                      android:text="+ Add"
                       android:textColor="#FFFFFF"
-                      android:textSize="16sp"
+                      android:textSize="13sp"
                       android:textStyle="bold" />
 
                   <TextView
-                      android:id="@+id/btnSubtractMoney"
+                      android:id="@+id/widgetBtnSub"
                       android:layout_width="0dp"
-                      android:layout_height="52dp"
+                      android:layout_height="38dp"
                       android:layout_marginStart="6dp"
                       android:layout_weight="1"
                       android:background="@drawable/bg_btn_red"
                       android:gravity="center"
-                      android:text="− Subtract"
+                      android:text="− Spend"
                       android:textColor="#FFFFFF"
-                      android:textSize="16sp"
+                      android:textSize="13sp"
                       android:textStyle="bold" />
               </LinearLayout>
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="#F8FAFC"
+              android:fillViewport="true">
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:layout_marginBottom="8dp"
-                  android:orientation="horizontal">
-
-                  <TextView
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:text="Transactions"
-                      android:textColor="#0F172A"
-                      android:textSize="16sp"
-                      android:textStyle="bold" />
-
-                  <TextView
-                      android:id="@+id/tvTxCount"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="0 entries"
-                      android:textColor="#64748B"
-                      android:textSize="13sp" />
-              </LinearLayout>
-
-              <TextView
-                  android:id="@+id/tvEmptyState"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:layout_marginBottom="16dp"
-                  android:background="@drawable/bg_surface_card"
-                  android:gravity="center"
-                  android:padding="24dp"
-                  android:text="No transactions this month.\nTap + Add Money or − Subtract to begin."
-                  android:textColor="#64748B"
-                  android:textSize="14sp"
-                  android:visibility="gone" />
-
-              <androidx.recyclerview.widget.RecyclerView
-                  android:id="@+id/rvTransactions"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:layout_marginBottom="18dp"
-                  android:nestedScrollingEnabled="false" />
-
-              <LinearLayout
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:layout_marginBottom="24dp"
-                  android:background="@drawable/bg_surface_card"
                   android:orientation="vertical"
-                  android:padding="14dp">
+                  android:padding="16dp">
 
-                  <TextView
-                      android:layout_width="wrap_content"
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:gravity="center_vertical"
+                      android:orientation="horizontal"
+                      android:paddingBottom="12dp">
+
+                      <LinearLayout
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:orientation="vertical">
+
+                          <TextView
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:text="SpendFlow"
+                              android:textColor="#0F172A"
+                              android:textSize="22sp"
+                              android:textStyle="bold" />
+
+                          <TextView
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              android:text="Monthly Expense Tracker"
+                              android:textColor="#64748B"
+                              android:textSize="12sp" />
+                      </LinearLayout>
+
+                      <Button
+                          android:id="@+id/btnCurrency"
+                          style="@style/Widget.Material3.Button.OutlinedButton"
+                          android:layout_width="wrap_content"
+                          android:layout_height="40dp"
+                          android:layout_marginEnd="6dp"
+                          android:minWidth="48dp"
+                          android:paddingStart="10dp"
+                          android:paddingEnd="10dp"
+                          android:text="$"
+                          android:textColor="#0F172A"
+                          android:textSize="13sp" />
+
+                      <Button
+                          android:id="@+id/btnCategories"
+                          style="@style/Widget.Material3.Button.TonalButton"
+                          android:layout_width="wrap_content"
+                          android:layout_height="40dp"
+                          android:paddingStart="14dp"
+                          android:paddingEnd="14dp"
+                          android:text="Categories"
+                          android:textSize="13sp" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="48dp"
+                      android:layout_marginBottom="14dp"
+                      android:background="@drawable/bg_surface_card"
+                      android:gravity="center_vertical"
+                      android:orientation="horizontal"
+                      android:paddingStart="8dp"
+                      android:paddingEnd="8dp">
+
+                      <TextView
+                          android:id="@+id/btnPrevMonth"
+                          android:layout_width="40dp"
+                          android:layout_height="40dp"
+                          android:gravity="center"
+                          android:text="‹"
+                          android:textColor="#0F172A"
+                          android:textSize="24sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/tvCurrentMonth"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:gravity="center"
+                          android:text="December 2026"
+                          android:textColor="#0F172A"
+                          android:textSize="16sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/btnNextMonth"
+                          android:layout_width="40dp"
+                          android:layout_height="40dp"
+                          android:gravity="center"
+                          android:text="›"
+                          android:textColor="#0F172A"
+                          android:textSize="24sp"
+                          android:textStyle="bold" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginBottom="14dp"
+                      android:background="@drawable/bg_balance_card"
+                      android:orientation="vertical"
+                      android:padding="20dp">
+
+                      <TextView
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="MONTHLY BALANCE"
+                          android:textColor="#C7D2FE"
+                          android:textSize="12sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/tvBalance"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginTop="4dp"
+                          android:layout_marginBottom="16dp"
+                          android:text="$0.00"
+                          android:textColor="#FFFFFF"
+                          android:textSize="34sp"
+                          android:textStyle="bold" />
+
+                      <LinearLayout
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:orientation="horizontal">
+
+                          <LinearLayout
+                              android:layout_width="0dp"
+                              android:layout_height="wrap_content"
+                              android:layout_weight="1"
+                              android:orientation="vertical">
+
+                              <TextView
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:text="Income"
+                                  android:textColor="#A5B4FC"
+                                  android:textSize="12sp" />
+
+                              <TextView
+                                  android:id="@+id/tvIncome"
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:text="+$0.00"
+                                  android:textColor="#6EE7B7"
+                                  android:textSize="17sp"
+                                  android:textStyle="bold" />
+                          </LinearLayout>
+
+                          <LinearLayout
+                              android:layout_width="0dp"
+                              android:layout_height="wrap_content"
+                              android:layout_weight="1"
+                              android:orientation="vertical">
+
+                              <TextView
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:text="Expenses"
+                                  android:textColor="#A5B4FC"
+                                  android:textSize="12sp" />
+
+                              <TextView
+                                  android:id="@+id/tvExpense"
+                                  android:layout_width="wrap_content"
+                                  android:layout_height="wrap_content"
+                                  android:text="-$0.00"
+                                  android:textColor="#FDA4AF"
+                                  android:textSize="17sp"
+                                  android:textStyle="bold" />
+                          </LinearLayout>
+                      </LinearLayout>
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginBottom="20dp"
+                      android:orientation="horizontal">
+
+                      <TextView
+                          android:id="@+id/btnAddMoney"
+                          android:layout_width="0dp"
+                          android:layout_height="52dp"
+                          android:layout_marginEnd="6dp"
+                          android:layout_weight="1"
+                          android:background="@drawable/bg_btn_green"
+                          android:gravity="center"
+                          android:text="+ Add Money"
+                          android:textColor="#FFFFFF"
+                          android:textSize="16sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/btnSubtractMoney"
+                          android:layout_width="0dp"
+                          android:layout_height="52dp"
+                          android:layout_marginStart="6dp"
+                          android:layout_weight="1"
+                          android:background="@drawable/bg_btn_red"
+                          android:gravity="center"
+                          android:text="− Subtract"
+                          android:textColor="#FFFFFF"
+                          android:textSize="16sp"
+                          android:textStyle="bold" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
                       android:layout_height="wrap_content"
                       android:layout_marginBottom="8dp"
-                      android:text="Monthly Notes"
+                      android:orientation="horizontal">
+
+                      <TextView
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:text="Transactions"
+                          android:textColor="#0F172A"
+                          android:textSize="16sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/tvTxCount"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="0 entries"
+                          android:textColor="#64748B"
+                          android:textSize="13sp" />
+                  </LinearLayout>
+
+                  <TextView
+                      android:id="@+id/tvEmptyState"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginBottom="16dp"
+                      android:background="@drawable/bg_surface_card"
+                      android:gravity="center"
+                      android:padding="24dp"
+                      android:text="No transactions this month.\nTap + Add Money or − Subtract to begin."
+                      android:textColor="#64748B"
+                      android:textSize="14sp"
+                      android:visibility="gone" />
+
+                  <androidx.recyclerview.widget.RecyclerView
+                      android:id="@+id/rvTransactions"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginBottom="18dp"
+                      android:nestedScrollingEnabled="false" />
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginBottom="24dp"
+                      android:background="@drawable/bg_surface_card"
+                      android:orientation="vertical"
+                      android:padding="14dp">
+
+                      <TextView
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:layout_marginBottom="8dp"
+                          android:text="Monthly Notes"
+                          android:textColor="#0F172A"
+                          android:textSize="15sp"
+                          android:textStyle="bold" />
+
+                      <EditText
+                          android:id="@+id/etMonthlyNotes"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:background="#F1F5F9"
+                          android:gravity="top|start"
+                          android:hint="Write your monthly budget reminders or notes here..."
+                          android:inputType="textMultiLine|textCapSentences"
+                          android:minLines="3"
+                          android:padding="12dp"
+                          android:textColor="#0F172A"
+                          android:textColorHint="#94A3B8"
+                          android:textSize="14sp" />
+                  </LinearLayout>
+
+              </LinearLayout>
+          </androidx.core.widget.NestedScrollView>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/item_transaction.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:layout_marginBottom="8dp"
+              android:background="@drawable/bg_surface_card"
+              android:gravity="center_vertical"
+              android:orientation="horizontal"
+              android:padding="12dp">
+
+              <TextView
+                  android:id="@+id/tvItemIcon"
+                  android:layout_width="42dp"
+                  android:layout_height="42dp"
+                  android:layout_marginEnd="12dp"
+                  android:background="#F1F5F9"
+                  android:gravity="center"
+                  android:text="🍔"
+                  android:textSize="20sp" />
+
+              <LinearLayout
+                  android:layout_width="0dp"
+                  android:layout_height="wrap_content"
+                  android:layout_weight="1"
+                  android:orientation="vertical">
+
+                  <TextView
+                      android:id="@+id/tvItemCategory"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Food"
                       android:textColor="#0F172A"
                       android:textSize="15sp"
                       android:textStyle="bold" />
 
-                  <EditText
-                      android:id="@+id/etMonthlyNotes"
-                      android:layout_width="match_parent"
+                  <TextView
+                      android:id="@+id/tvItemNote"
+                      android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
-                      android:background="#F1F5F9"
-                      android:gravity="top|start"
-                      android:hint="Write your monthly budget reminders or notes here..."
-                      android:inputType="textMultiLine|textCapSentences"
-                      android:minLines="3"
-                      android:padding="12dp"
-                      android:textColor="#0F172A"
-                      android:textColorHint="#94A3B8"
-                      android:textSize="14sp" />
+                      android:ellipsize="end"
+                      android:maxLines="1"
+                      android:text="Lunch"
+                      android:textColor="#64748B"
+                      android:textSize="13sp" />
+
+                  <TextView
+                      android:id="@+id/tvItemDate"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="2026-12-15"
+                      android:textColor="#94A3B8"
+                      android:textSize="11sp" />
               </LinearLayout>
 
-          </LinearLayout>
-      </androidx.core.widget.NestedScrollView>
-      EOF
-
-      cat << 'EOF' > app/src/main/res/layout/item_transaction.xml
-      <?xml version="1.0" encoding="utf-8"?>
-      <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginBottom="8dp"
-          android:background="@drawable/bg_surface_card"
-          android:gravity="center_vertical"
-          android:orientation="horizontal"
-          android:padding="12dp">
-
-          <TextView
-              android:id="@+id/tvItemIcon"
-              android:layout_width="42dp"
-              android:layout_height="42dp"
-              android:layout_marginEnd="12dp"
-              android:background="#F1F5F9"
-              android:gravity="center"
-              android:text="🍔"
-              android:textSize="20sp" />
-
-          <LinearLayout
-              android:layout_width="0dp"
-              android:layout_height="wrap_content"
-              android:layout_weight="1"
-              android:orientation="vertical">
-
               <TextView
-                  android:id="@+id/tvItemCategory"
+                  android:id="@+id/tvItemAmount"
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
-                  android:text="Food"
-                  android:textColor="#0F172A"
+                  android:text="-$15.00"
+                  android:textColor="#E11D48"
                   android:textSize="15sp"
                   android:textStyle="bold" />
-
-              <TextView
-                  android:id="@+id/tvItemNote"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:ellipsize="end"
-                  android:maxLines="1"
-                  android:text="Lunch"
-                  android:textColor="#64748B"
-                  android:textSize="13sp" />
-
-              <TextView
-                  android:id="@+id/tvItemDate"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:text="2026-12-15"
-                  android:textColor="#94A3B8"
-                  android:textSize="11sp" />
           </LinearLayout>
+          EOF
 
-          <TextView
-              android:id="@+id/tvItemAmount"
-              android:layout_width="wrap_content"
-              android:layout_height="wrap_content"
-              android:text="-$15.00"
-              android:textColor="#E11D48"
-              android:textSize="15sp"
-              android:textStyle="bold" />
-      </LinearLayout>
-      EOF
+          cat << 'EOF' > app/src/main/java/com/spendflow/tracker/StorageManager.kt
+          package com.spendflow.tracker
 
-      cat << 'EOF' > app/src/main/java/com/spendflow/tracker/StorageManager.kt
-      package com.spendflow.tracker
+          import android.content.Context
+          import org.json.JSONArray
+          import org.json.JSONObject
+          import java.util.Locale
+          import java.util.UUID
 
-      import android.content.Context
-      import org.json.JSONArray
-      import org.json.JSONObject
-      import java.util.Locale
-      import java.util.UUID
+          data class Category(
+              val id: String,
+              var name: String,
+              var icon: String
+          )
 
-      data class Category(
-          val id: String,
-          var name: String,
-          var icon: String
-      )
+          data class Transaction(
+              val id: String,
+              var type: String,
+              var amount: Double,
+              var categoryId: String,
+              var date: String,
+              var note: String
+          )
 
-      data class Transaction(
-          val id: String,
-          var type: String,
-          var amount: Double,
-          var categoryId: String,
-          var date: String,
-          var note: String
-      )
+          data class MonthlySummary(
+              val balance: Double,
+              val income: Double,
+              val expense: Double
+          )
 
-      data class MonthlySummary(
-          val balance: Double,
-          val income: Double,
-          val expense: Double
-      )
+          class StorageManager(context: Context) {
 
-      class StorageManager(context: Context) {
+              private val prefs = context.getSharedPreferences("spendflow_prefs", Context.MODE_PRIVATE)
 
-          private val prefs = context.getSharedPreferences("spendflow_prefs", Context.MODE_PRIVATE)
-
-          companion object {
-              val CURRENCIES = listOf("$", "EGP ", "€", "£", "SAR ")
-              val EMOJI_CHOICES = listOf("🍔", "🚌", "🛒", "💡", "💊", "💰", "☕", "⛽", "🏠", "🎬", "🎓", "🧾")
-          }
-
-          fun getCurrencySymbol(): String {
-              val idx = prefs.getInt("currency_idx", 0)
-              return CURRENCIES.getOrElse(idx) { "$" }
-          }
-
-          fun cycleCurrency(): String {
-              val next = (prefs.getInt("currency_idx", 0) + 1) % CURRENCIES.size
-              prefs.edit().putInt("currency_idx", next).apply()
-              return CURRENCIES[next]
-          }
-
-          fun formatMoney(amount: Double): String {
-              val sym = getCurrencySymbol()
-              val absVal = String.format(Locale.US, "%,.2f", kotlin.math.abs(amount))
-              return if (amount < 0) "-$sym$absVal" else "$sym$absVal"
-          }
-
-          fun getCategories(): MutableList<Category> {
-              val raw = prefs.getString("categories", null)
-              if (raw == null) {
-                  val defaults = mutableListOf(
-                      Category("cat_food", "Food & Dining", "🍔"),
-                      Category("cat_transport", "Transport", "🚌"),
-                      Category("cat_shopping", "Shopping", "🛒"),
-                      Category("cat_bills", "Bills & Utilities", "💡"),
-                      Category("cat_health", "Health", "💊"),
-                      Category("cat_salary", "Income / Salary", "💰"),
-                      Category("cat_other", "Other", "🧾")
-                  )
-                  saveCategories(defaults)
-                  return defaults
+              companion object {
+                  val CURRENCIES = listOf("$", "EGP ", "€", "£", "SAR ")
+                  val EMOJI_CHOICES = listOf("🍔", "🚌", "🛒", "💡", "💊", "💰", "☕", "⛽", "🏠", "🎬", "🎓", "🧾")
               }
-              val list = mutableListOf<Category>()
-              try {
-                  val arr = JSONArray(raw)
-                  for (i in 0 until arr.length()) {
-                      val o = arr.getJSONObject(i)
-                      list.add(Category(o.getString("id"), o.getString("name"), o.getString("icon")))
-                  }
-              } catch (_: Exception) { }
-              return list
-          }
 
-          fun saveCategories(list: List<Category>) {
-              val arr = JSONArray()
-              list.forEach { c ->
-                  val o = JSONObject()
-                  o.put("id", c.id)
-                  o.put("name", c.name)
-                  o.put("icon", c.icon)
-                  arr.put(o)
+              fun getCurrencySymbol(): String {
+                  val idx = prefs.getInt("currency_idx", 0)
+                  return CURRENCIES.getOrElse(idx) { "$" }
               }
-              prefs.edit().putString("categories", arr.toString()).apply()
-          }
 
-          fun getTransactions(): MutableList<Transaction> {
-              val raw = prefs.getString("transactions", null) ?: return mutableListOf()
-              val list = mutableListOf<Transaction>()
-              try {
-                  val arr = JSONArray(raw)
-                  for (i in 0 until arr.length()) {
-                      val o = arr.getJSONObject(i)
-                      list.add(
-                          Transaction(
-                              id = o.getString("id"),
-                              type = o.getString("type"),
-                              amount = o.getDouble("amount"),
-                              categoryId = o.getString("categoryId"),
-                              date = o.getString("date"),
-                              note = o.optString("note", "")
-                          )
+              fun cycleCurrency(): String {
+                  val next = (prefs.getInt("currency_idx", 0) + 1) % CURRENCIES.size
+                  prefs.edit().putInt("currency_idx", next).apply()
+                  return CURRENCIES[next]
+              }
+
+              fun formatMoney(amount: Double): String {
+                  val sym = getCurrencySymbol()
+                  val absVal = String.format(Locale.US, "%,.2f", kotlin.math.abs(amount))
+                  return if (amount < 0) "-$sym$absVal" else "$sym$absVal"
+              }
+
+              fun getCategories(): MutableList<Category> {
+                  val raw = prefs.getString("categories", null)
+                  if (raw == null) {
+                      val defaults = mutableListOf(
+                          Category("cat_food", "Food & Dining", "🍔"),
+                          Category("cat_transport", "Transport", "🚌"),
+                          Category("cat_shopping", "Shopping", "🛒"),
+                          Category("cat_bills", "Bills & Utilities", "💡"),
+                          Category("cat_health", "Health", "💊"),
+                          Category("cat_salary", "Income / Salary", "💰"),
+                          Category("cat_other", "Other", "🧾")
                       )
+                      saveCategories(defaults)
+                      return defaults
                   }
-              } catch (_: Exception) { }
-              return list
-          }
-
-          fun saveTransactions(list: List<Transaction>) {
-              val arr = JSONArray()
-              list.forEach { t ->
-                  val o = JSONObject()
-                  o.put("id", t.id)
-                  o.put("type", t.type)
-                  o.put("amount", t.amount)
-                  o.put("categoryId", t.categoryId)
-                  o.put("date", t.date)
-                  o.put("note", t.note)
-                  arr.put(o)
+                  val list = mutableListOf<Category>()
+                  try {
+                      val arr = JSONArray(raw)
+                      for (i in 0 until arr.length()) {
+                          val o = arr.getJSONObject(i)
+                          list.add(Category(o.getString("id"), o.getString("name"), o.getString("icon")))
+                      }
+                  } catch (_: Exception) { }
+                  return list
               }
-              prefs.edit().putString("transactions", arr.toString()).apply()
-          }
 
-          fun getMonthlySummary(yearMonthPrefix: String): MonthlySummary {
-              var inc = 0.0
-              var exp = 0.0
-              getTransactions().filter { it.date.startsWith(yearMonthPrefix) }.forEach {
-                  if (it.type == "income") inc += it.amount else exp += it.amount
-              }
-              return MonthlySummary(inc - exp, inc, exp)
-          }
-
-          fun getMonthlyNote(yearMonthPrefix: String): String {
-              return prefs.getString("note_$yearMonthPrefix", "") ?: ""
-          }
-
-          fun saveMonthlyNote(yearMonthPrefix: String, note: String) {
-              prefs.edit().putString("note_$yearMonthPrefix", note).apply()
-          }
-
-          fun newId(): String = UUID.randomUUID().toString().take(8)
-      }
-      EOF
-
-      cat << 'EOF' > app/src/main/java/com/spendflow/tracker/SpendFlowWidgetProvider.kt
-      package com.spendflow.tracker
-
-      import android.app.PendingIntent
-      import android.appwidget.AppWidgetManager
-      import android.appwidget.AppWidgetProvider
-      import android.content.ComponentName
-      import android.content.Context
-      import android.content.Intent
-      import android.widget.RemoteViews
-      import java.text.SimpleDateFormat
-      import java.util.Calendar
-      import java.util.Locale
-
-      class SpendFlowWidgetProvider : AppWidgetProvider() {
-
-          override fun onUpdate(
-              context: Context,
-              appWidgetManager: AppWidgetManager,
-              appWidgetIds: IntArray
-          ) {
-              for (appWidgetId in appWidgetIds) {
-                  updateWidget(context, appWidgetManager, appWidgetId)
-              }
-          }
-
-          companion object {
-              const val ACTION_QUICK_ADD = "com.spendflow.tracker.ACTION_QUICK_ADD"
-              const val ACTION_QUICK_SUB = "com.spendflow.tracker.ACTION_QUICK_SUB"
-
-              fun updateAllWidgets(context: Context) {
-                  val manager = AppWidgetManager.getInstance(context)
-                  val ids = manager.getAppWidgetIds(
-                      ComponentName(context, SpendFlowWidgetProvider::class.java)
-                  )
-                  for (id in ids) {
-                      updateWidget(context, manager, id)
+              fun saveCategories(list: List<Category>) {
+                  val arr = JSONArray()
+                  list.forEach { c ->
+                      val o = JSONObject()
+                      o.put("id", c.id)
+                      o.put("name", c.name)
+                      o.put("icon", c.icon)
+                      arr.put(o)
                   }
+                  prefs.edit().putString("categories", arr.toString()).apply()
               }
 
-              private fun updateWidget(
+              fun getTransactions(): MutableList<Transaction> {
+                  val raw = prefs.getString("transactions", null) ?: return mutableListOf()
+                  val list = mutableListOf<Transaction>()
+                  try {
+                      val arr = JSONArray(raw)
+                      for (i in 0 until arr.length()) {
+                          val o = arr.getJSONObject(i)
+                          list.add(
+                              Transaction(
+                                  id = o.getString("id"),
+                                  type = o.getString("type"),
+                                  amount = o.getDouble("amount"),
+                                  categoryId = o.getString("categoryId"),
+                                  date = o.getString("date"),
+                                  note = o.optString("note", "")
+                              )
+                          )
+                      }
+                  } catch (_: Exception) { }
+                  return list
+              }
+
+              fun saveTransactions(list: List<Transaction>) {
+                  val arr = JSONArray()
+                  list.forEach { t ->
+                      val o = JSONObject()
+                      o.put("id", t.id)
+                      o.put("type", t.type)
+                      o.put("amount", t.amount)
+                      o.put("categoryId", t.categoryId)
+                      o.put("date", t.date)
+                      o.put("note", t.note)
+                      arr.put(o)
+                  }
+                  prefs.edit().putString("transactions", arr.toString()).apply()
+              }
+
+              fun getMonthlySummary(yearMonthPrefix: String): MonthlySummary {
+                  var inc = 0.0
+                  var exp = 0.0
+                  getTransactions().filter { it.date.startsWith(yearMonthPrefix) }.forEach {
+                      if (it.type == "income") inc += it.amount else exp += it.amount
+                  }
+                  return MonthlySummary(inc - exp, inc, exp)
+              }
+
+              fun getMonthlyNote(yearMonthPrefix: String): String {
+                  return prefs.getString("note_$yearMonthPrefix", "") ?: ""
+              }
+
+              fun saveMonthlyNote(yearMonthPrefix: String, note: String) {
+                  prefs.edit().putString("note_$yearMonthPrefix", note).apply()
+              }
+
+              fun newId(): String = UUID.randomUUID().toString().take(8)
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/spendflow/tracker/SpendFlowWidgetProvider.kt
+          package com.spendflow.tracker
+
+          import android.app.PendingIntent
+          import android.appwidget.AppWidgetManager
+          import android.appwidget.AppWidgetProvider
+          import android.content.ComponentName
+          import android.content.Context
+          import android.content.Intent
+          import android.widget.RemoteViews
+          import java.text.SimpleDateFormat
+          import java.util.Calendar
+          import java.util.Locale
+
+          class SpendFlowWidgetProvider : AppWidgetProvider() {
+
+              override fun onUpdate(
                   context: Context,
-                  manager: AppWidgetManager,
-                  widgetId: Int
+                  appWidgetManager: AppWidgetManager,
+                  appWidgetIds: IntArray
               ) {
-                  val storage = StorageManager(context)
-                  val cal = Calendar.getInstance()
-                  val ymPrefix = SimpleDateFormat("yyyy-MM", Locale.US).format(cal.time)
-                  val monthName = SimpleDateFormat("MMM yyyy", Locale.US).format(cal.time).uppercase(Locale.US)
-                  val summary = storage.getMonthlySummary(ymPrefix)
-
-                  val views = RemoteViews(context.packageName, R.layout.widget_spendflow)
-                  views.setTextViewText(R.id.widgetMonth, monthName)
-                  views.setTextViewText(R.id.widgetBalance, storage.formatMoney(summary.balance))
-                  views.setTextViewText(R.id.widgetIncome, "▲ ${storage.formatMoney(summary.income)}")
-                  views.setTextViewText(R.id.widgetExpense, "▼ ${storage.formatMoney(summary.expense)}")
-
-                  val openIntent = Intent(context, MainActivity::class.java)
-                  val openPi = PendingIntent.getActivity(
-                      context, 100, openIntent,
-                      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                  )
-                  views.setOnClickPendingIntent(R.id.widgetRoot, openPi)
-
-                  val addIntent = Intent(context, MainActivity::class.java).apply {
-                      action = ACTION_QUICK_ADD
+                  for (appWidgetId in appWidgetIds) {
+                      updateWidget(context, appWidgetManager, appWidgetId)
                   }
-                  val addPi = PendingIntent.getActivity(
-                      context, 101, addIntent,
-                      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                  )
-                  views.setOnClickPendingIntent(R.id.widgetBtnAdd, addPi)
-
-                  val subIntent = Intent(context, MainActivity::class.java).apply {
-                      action = ACTION_QUICK_SUB
-                  }
-                  val subPi = PendingIntent.getActivity(
-                      context, 102, subIntent,
-                      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                  )
-                  views.setOnClickPendingIntent(R.id.widgetBtnSub, subPi)
-
-                  manager.updateAppWidget(widgetId, views)
-              }
-          }
-      }
-      EOF
-
-      cat << 'EOF' > app/src/main/java/com/spendflow/tracker/MainActivity.kt
-      package com.spendflow.tracker
-
-      import android.app.DatePickerDialog
-      import android.content.Intent
-      import android.graphics.Color
-      import android.os.Bundle
-      import android.text.Editable
-      import android.text.InputType
-      import android.text.TextWatcher
-      import android.view.LayoutInflater
-      import android.view.View
-      import android.view.ViewGroup
-      import android.widget.*
-      import androidx.appcompat.app.AlertDialog
-      import androidx.appcompat.app.AppCompatActivity
-      import androidx.recyclerview.widget.LinearLayoutManager
-      import androidx.recyclerview.widget.RecyclerView
-      import java.text.SimpleDateFormat
-      import java.util.Calendar
-      import java.util.Locale
-
-      class MainActivity : AppCompatActivity() {
-
-          private lateinit var storage: StorageManager
-          private val selectedCal: Calendar = Calendar.getInstance()
-          private var isUpdatingNotes = false
-
-          private lateinit var tvCurrentMonth: TextView
-          private lateinit var tvBalance: TextView
-          private lateinit var tvIncome: TextView
-          private lateinit var tvExpense: TextView
-          private lateinit var tvTxCount: TextView
-          private lateinit var tvEmptyState: TextView
-          private lateinit var btnCurrency: Button
-          private lateinit var rvTransactions: RecyclerView
-          private lateinit var etMonthlyNotes: EditText
-
-          override fun onCreate(savedInstanceState: Bundle?) {
-              super.onCreate(savedInstanceState)
-              setContentView(R.layout.activity_main)
-
-              storage = StorageManager(this)
-
-              tvCurrentMonth = findViewById(R.id.tvCurrentMonth)
-              tvBalance = findViewById(R.id.tvBalance)
-              tvIncome = findViewById(R.id.tvIncome)
-              tvExpense = findViewById(R.id.tvExpense)
-              tvTxCount = findViewById(R.id.tvTxCount)
-              tvEmptyState = findViewById(R.id.tvEmptyState)
-              btnCurrency = findViewById(R.id.btnCurrency)
-              rvTransactions = findViewById(R.id.rvTransactions)
-              etMonthlyNotes = findViewById(R.id.etMonthlyNotes)
-
-              rvTransactions.layoutManager = LinearLayoutManager(this)
-
-              findViewById<TextView>(R.id.btnPrevMonth).setOnClickListener {
-                  selectedCal.add(Calendar.MONTH, -1)
-                  refreshUI()
-              }
-              findViewById<TextView>(R.id.btnNextMonth).setOnClickListener {
-                  selectedCal.add(Calendar.MONTH, 1)
-                  refreshUI()
               }
 
-              findViewById<TextView>(R.id.btnAddMoney).setOnClickListener {
-                  showTransactionDialog(defaultType = "income", existing = null)
-              }
-              findViewById<TextView>(R.id.btnSubtractMoney).setOnClickListener {
-                  showTransactionDialog(defaultType = "expense", existing = null)
-              }
+              companion object {
+                  const val ACTION_QUICK_ADD = "com.spendflow.tracker.ACTION_QUICK_ADD"
+                  const val ACTION_QUICK_SUB = "com.spendflow.tracker.ACTION_QUICK_SUB"
 
-              btnCurrency.setOnClickListener {
-                  val sym = storage.cycleCurrency()
-                  Toast.makeText(this, "Currency: ${sym.trim()}", Toast.LENGTH_SHORT).show()
-                  refreshUI()
-              }
-
-              findViewById<Button>(R.id.btnCategories).setOnClickListener {
-                  showCategoriesManagerDialog()
-              }
-
-              etMonthlyNotes.addTextChangedListener(object : TextWatcher {
-                  override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                  override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-                  override fun afterTextChanged(s: Editable?) {
-                      if (!isUpdatingNotes) {
-                          storage.saveMonthlyNote(currentMonthPrefix(), s?.toString() ?: "")
+                  fun updateAllWidgets(context: Context) {
+                      val manager = AppWidgetManager.getInstance(context)
+                      val ids = manager.getAppWidgetIds(
+                          ComponentName(context, SpendFlowWidgetProvider::class.java)
+                      )
+                      for (id in ids) {
+                          updateWidget(context, manager, id)
                       }
                   }
-              })
 
-              refreshUI()
-              handleWidgetIntent(intent)
+                  private fun updateWidget(
+                      context: Context,
+                      manager: AppWidgetManager,
+                      widgetId: Int
+                  ) {
+                      val storage = StorageManager(context)
+                      val cal = Calendar.getInstance()
+                      val ymPrefix = SimpleDateFormat("yyyy-MM", Locale.US).format(cal.time)
+                      val monthName = SimpleDateFormat("MMM yyyy", Locale.US).format(cal.time).uppercase(Locale.US)
+                      val summary = storage.getMonthlySummary(ymPrefix)
+
+                      val views = RemoteViews(context.packageName, R.layout.widget_spendflow)
+                      views.setTextViewText(R.id.widgetMonth, monthName)
+                      views.setTextViewText(R.id.widgetBalance, storage.formatMoney(summary.balance))
+                      views.setTextViewText(R.id.widgetIncome, "▲ ${storage.formatMoney(summary.income)}")
+                      views.setTextViewText(R.id.widgetExpense, "▼ ${storage.formatMoney(summary.expense)}")
+
+                      val openIntent = Intent(context, MainActivity::class.java)
+                      val openPi = PendingIntent.getActivity(
+                          context, 100, openIntent,
+                          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                      )
+                      views.setOnClickPendingIntent(R.id.widgetRoot, openPi)
+
+                      val addIntent = Intent(context, MainActivity::class.java).apply {
+                          action = ACTION_QUICK_ADD
+                      }
+                      val addPi = PendingIntent.getActivity(
+                          context, 101, addIntent,
+                          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                      )
+                      views.setOnClickPendingIntent(R.id.widgetBtnAdd, addPi)
+
+                      val subIntent = Intent(context, MainActivity::class.java).apply {
+                          action = ACTION_QUICK_SUB
+                      }
+                      val subPi = PendingIntent.getActivity(
+                          context, 102, subIntent,
+                          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                      )
+                      views.setOnClickPendingIntent(R.id.widgetBtnSub, subPi)
+
+                      manager.updateAppWidget(widgetId, views)
+                  }
+              }
           }
+          EOF
 
-          override fun onNewIntent(intent: Intent) {
-              super.onNewIntent(intent)
-              handleWidgetIntent(intent)
-          }
+          cat << 'EOF' > app/src/main/java/com/spendflow/tracker/MainActivity.kt
+          package com.spendflow.tracker
 
-          private fun handleWidgetIntent(intent: Intent?) {
-              when (intent?.action) {
-                  SpendFlowWidgetProvider.ACTION_QUICK_ADD -> {
+          import android.app.DatePickerDialog
+          import android.content.Intent
+          import android.graphics.Color
+          import android.os.Bundle
+          import android.text.Editable
+          import android.text.InputType
+          import android.text.TextWatcher
+          import android.view.LayoutInflater
+          import android.view.View
+          import android.view.ViewGroup
+          import android.widget.*
+          import androidx.appcompat.app.AlertDialog
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.recyclerview.widget.LinearLayoutManager
+          import androidx.recyclerview.widget.RecyclerView
+          import java.text.SimpleDateFormat
+          import java.util.Calendar
+          import java.util.Locale
+
+          class MainActivity : AppCompatActivity() {
+
+              private lateinit var storage: StorageManager
+              private val selectedCal: Calendar = Calendar.getInstance()
+              private var isUpdatingNotes = false
+
+              private lateinit var tvCurrentMonth: TextView
+              private lateinit var tvBalance: TextView
+              private lateinit var tvIncome: TextView
+              private lateinit var tvExpense: TextView
+              private lateinit var tvTxCount: TextView
+              private lateinit var tvEmptyState: TextView
+              private lateinit var btnCurrency: Button
+              private lateinit var rvTransactions: RecyclerView
+              private lateinit var etMonthlyNotes: EditText
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+
+                  storage = StorageManager(this)
+
+                  tvCurrentMonth = findViewById(R.id.tvCurrentMonth)
+                  tvBalance = findViewById(R.id.tvBalance)
+                  tvIncome = findViewById(R.id.tvIncome)
+                  tvExpense = findViewById(R.id.tvExpense)
+                  tvTxCount = findViewById(R.id.tvTxCount)
+                  tvEmptyState = findViewById(R.id.tvEmptyState)
+                  btnCurrency = findViewById(R.id.btnCurrency)
+                  rvTransactions = findViewById(R.id.rvTransactions)
+                  etMonthlyNotes = findViewById(R.id.etMonthlyNotes)
+
+                  rvTransactions.layoutManager = LinearLayoutManager(this)
+
+                  findViewById<TextView>(R.id.btnPrevMonth).setOnClickListener {
+                      selectedCal.add(Calendar.MONTH, -1)
+                      refreshUI()
+                  }
+                  findViewById<TextView>(R.id.btnNextMonth).setOnClickListener {
+                      selectedCal.add(Calendar.MONTH, 1)
+                      refreshUI()
+                  }
+
+                  findViewById<TextView>(R.id.btnAddMoney).setOnClickListener {
                       showTransactionDialog(defaultType = "income", existing = null)
                   }
-                  SpendFlowWidgetProvider.ACTION_QUICK_SUB -> {
+                  findViewById<TextView>(R.id.btnSubtractMoney).setOnClickListener {
                       showTransactionDialog(defaultType = "expense", existing = null)
                   }
-              }
-          }
 
-          private fun currentMonthPrefix(): String {
-              return SimpleDateFormat("yyyy-MM", Locale.US).format(selectedCal.time)
-          }
+                  btnCurrency.setOnClickListener {
+                      val sym = storage.cycleCurrency()
+                      Toast.makeText(this, "Currency: ${sym.trim()}", Toast.LENGTH_SHORT).show()
+                      refreshUI()
+                  }
 
-          private fun refreshUI() {
-              val prefix = currentMonthPrefix()
-              val monthLabel = SimpleDateFormat("MMMM yyyy", Locale.US).format(selectedCal.time)
-              tvCurrentMonth.text = monthLabel
-              btnCurrency.text = storage.getCurrencySymbol().trim()
+                  findViewById<Button>(R.id.btnCategories).setOnClickListener {
+                      showCategoriesManagerDialog()
+                  }
 
-              val summary = storage.getMonthlySummary(prefix)
-              tvBalance.text = storage.formatMoney(summary.balance)
-              tvIncome.text = "+${storage.formatMoney(summary.income)}"
-              tvExpense.text = "-${storage.formatMoney(summary.expense)}"
+                  etMonthlyNotes.addTextChangedListener(object : TextWatcher {
+                      override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                      override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                      override fun afterTextChanged(s: Editable?) {
+                          if (!isUpdatingNotes) {
+                              storage.saveMonthlyNote(currentMonthPrefix(), s?.toString() ?: "")
+                          }
+                      }
+                  })
 
-              val categories = storage.getCategories().associateBy { it.id }
-              val monthTxs = storage.getTransactions()
-                  .filter { it.date.startsWith(prefix) }
-                  .sortedByDescending { it.date }
-
-              tvTxCount.text = "${monthTxs.size}${if (monthTxs.size == 1) "entry" else "entries"}"
-              tvEmptyState.visibility = if (monthTxs.isEmpty()) View.VISIBLE else View.GONE
-              rvTransactions.visibility = if (monthTxs.isEmpty()) View.GONE else View.VISIBLE
-
-              rvTransactions.adapter = TransactionAdapter(monthTxs, categories) { tx ->
-                  showTransactionDialog(tx.type, tx)
+                  refreshUI()
+                  handleWidgetIntent(intent)
               }
 
-              isUpdatingNotes = true
-              etMonthlyNotes.setText(storage.getMonthlyNote(prefix))
-              isUpdatingNotes = false
-
-              SpendFlowWidgetProvider.updateAllWidgets(this)
-          }
-
-          private fun showTransactionDialog(defaultType: String, existing: Transaction?) {
-              val categories = storage.getCategories()
-              if (categories.isEmpty()) {
-                  Toast.makeText(this, "Create a category first", Toast.LENGTH_SHORT).show()
-                  return
+              override fun onNewIntent(intent: Intent) {
+                  super.onNewIntent(intent)
+                  handleWidgetIntent(intent)
               }
 
-              var selectedType = existing?.type ?: defaultType
-              var selectedDate = existing?.date ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
-
-              val layout = LinearLayout(this).apply {
-                  orientation = LinearLayout.VERTICAL
-                  setPadding(52, 32, 52, 16)
-              }
-
-              val typeGroup = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
-              val rbExpense = RadioButton(this).apply { text = "− Expense"; id = View.generateViewId() }
-              val rbIncome = RadioButton(this).apply { text = "+ Income"; id = View.generateViewId() }
-              typeGroup.addView(rbExpense)
-              typeGroup.addView(rbIncome)
-              typeGroup.check(if (selectedType == "income") rbIncome.id else rbExpense.id)
-              typeGroup.setOnCheckedChangeListener { _, checkedId ->
-                  selectedType = if (checkedId == rbIncome.id) "income" else "expense"
-              }
-              layout.addView(typeGroup)
-
-              val etAmount = EditText(this).apply {
-                  hint = "Amount (e.g. 25.50)"
-                  inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-                  if (existing != null) setText(existing.amount.toString())
-              }
-              layout.addView(etAmount)
-
-              val catLabel = TextView(this).apply {
-                  text = "Category"
-                  setPadding(0, 20, 0, 4)
-              }
-              layout.addView(catLabel)
-
-              val catSpinner = Spinner(this)
-              val catNames = categories.map { "${it.icon}${it.name}" }
-              catSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, catNames)
-              if (existing != null) {
-                  val idx = categories.indexOfFirst { it.id == existing.categoryId }
-                  if (idx >= 0) catSpinner.setSelection(idx)
-              } else if (selectedType == "income") {
-                  val salIdx = categories.indexOfFirst { it.id == "cat_salary" }
-                  if (salIdx >= 0) catSpinner.setSelection(salIdx)
-              }
-              layout.addView(catSpinner)
-
-              val btnDate = Button(this).apply {
-                  text = "Date: $selectedDate"
-                  setOnClickListener {
-                      val parts = selectedDate.split("-")
-                      val y = parts.getOrNull(0)?.toIntOrNull() ?: selectedCal.get(Calendar.YEAR)
-                      val m = (parts.getOrNull(1)?.toIntOrNull() ?: (selectedCal.get(Calendar.MONTH) + 1)) - 1
-                      val d = parts.getOrNull(2)?.toIntOrNull() ?: 1
-                      DatePickerDialog(this@MainActivity, { _, year, month, day ->
-                          selectedDate = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day)
-                          text = "Date: $selectedDate"
-                      }, y, m, d).show()
+              private fun handleWidgetIntent(intent: Intent?) {
+                  when (intent?.action) {
+                      SpendFlowWidgetProvider.ACTION_QUICK_ADD -> {
+                          showTransactionDialog(defaultType = "income", existing = null)
+                      }
+                      SpendFlowWidgetProvider.ACTION_QUICK_SUB -> {
+                          showTransactionDialog(defaultType = "expense", existing = null)
+                      }
                   }
               }
-              layout.addView(btnDate)
 
-              val etNote = EditText(this).apply {
-                  hint = "Note (optional, e.g. Uber, Lunch)"
-                  if (existing != null) setText(existing.note)
-              }
-              layout.addView(etNote)
-
-              val title = when {
-                  existing != null -> "Edit Transaction"
-                  selectedType == "income" -> "Add Money (+)"
-                  else -> "Subtract Expense (−)"
+              private fun currentMonthPrefix(): String {
+                  return SimpleDateFormat("yyyy-MM", Locale.US).format(selectedCal.time)
               }
 
-              val builder = AlertDialog.Builder(this)
-                  .setTitle(title)
-                  .setView(layout)
-                  .setPositiveButton("Save") { _, _ ->
-                      val amt = etAmount.text.toString().toDoubleOrNull()
-                      if (amt == null || amt <= 0) {
-                          Toast.makeText(this, "Enter a valid amount", Toast.LENGTH_SHORT).show()
-                          return@setPositiveButton
+              private fun refreshUI() {
+                  val prefix = currentMonthPrefix()
+                  val monthLabel = SimpleDateFormat("MMMM yyyy", Locale.US).format(selectedCal.time)
+                  tvCurrentMonth.text = monthLabel
+                  btnCurrency.text = storage.getCurrencySymbol().trim()
+
+                  val summary = storage.getMonthlySummary(prefix)
+                  tvBalance.text = storage.formatMoney(summary.balance)
+                  tvIncome.text = "+${storage.formatMoney(summary.income)}"
+                  tvExpense.text = "-${storage.formatMoney(summary.expense)}"
+
+                  val categories = storage.getCategories().associateBy { it.id }
+                  val monthTxs = storage.getTransactions()
+                      .filter { it.date.startsWith(prefix) }
+                      .sortedByDescending { it.date }
+
+                  tvTxCount.text = "${monthTxs.size} ${if (monthTxs.size == 1) "entry" else "entries"}"
+                  tvEmptyState.visibility = if (monthTxs.isEmpty()) View.VISIBLE else View.GONE
+                  rvTransactions.visibility = if (monthTxs.isEmpty()) View.GONE else View.VISIBLE
+
+                  rvTransactions.adapter = TransactionAdapter(monthTxs, categories) { tx ->
+                      showTransactionDialog(tx.type, tx)
+                  }
+
+                  isUpdatingNotes = true
+                  etMonthlyNotes.setText(storage.getMonthlyNote(prefix))
+                  isUpdatingNotes = false
+
+                  SpendFlowWidgetProvider.updateAllWidgets(this)
+              }
+
+              private fun showTransactionDialog(defaultType: String, existing: Transaction?) {
+                  val categories = storage.getCategories()
+                  if (categories.isEmpty()) {
+                      Toast.makeText(this, "Create a category first", Toast.LENGTH_SHORT).show()
+                      return
+                  }
+
+                  var selectedType = existing?.type ?: defaultType
+                  var selectedDate = existing?.date ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Calendar.getInstance().time)
+
+                  val layout = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(52, 32, 52, 16)
+                  }
+
+                  val typeGroup = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
+                  val rbExpense = RadioButton(this).apply { text = "− Expense"; id = View.generateViewId() }
+                  val rbIncome = RadioButton(this).apply { text = "+ Income"; id = View.generateViewId() }
+                  typeGroup.addView(rbExpense)
+                  typeGroup.addView(rbIncome)
+                  typeGroup.check(if (selectedType == "income") rbIncome.id else rbExpense.id)
+                  typeGroup.setOnCheckedChangeListener { _, checkedId ->
+                      selectedType = if (checkedId == rbIncome.id) "income" else "expense"
+                  }
+                  layout.addView(typeGroup)
+
+                  val etAmount = EditText(this).apply {
+                      hint = "Amount (e.g. 25.50)"
+                      inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+                      if (existing != null) setText(existing.amount.toString())
+                  }
+                  layout.addView(etAmount)
+
+                  val catLabel = TextView(this).apply {
+                      text = "Category"
+                      setPadding(0, 20, 0, 4)
+                  }
+                  layout.addView(catLabel)
+
+                  val catSpinner = Spinner(this)
+                  val catNames = categories.map { "${it.icon}  ${it.name}" }
+                  catSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, catNames)
+                  if (existing != null) {
+                      val idx = categories.indexOfFirst { it.id == existing.categoryId }
+                      if (idx >= 0) catSpinner.setSelection(idx)
+                  } else if (selectedType == "income") {
+                      val salIdx = categories.indexOfFirst { it.id == "cat_salary" }
+                      if (salIdx >= 0) catSpinner.setSelection(salIdx)
+                  }
+                  layout.addView(catSpinner)
+
+                  val btnDate = Button(this).apply {
+                      text = "Date: $selectedDate"
+                      setOnClickListener {
+                          val parts = selectedDate.split("-")
+                          val y = parts.getOrNull(0)?.toIntOrNull() ?: selectedCal.get(Calendar.YEAR)
+                          val m = (parts.getOrNull(1)?.toIntOrNull() ?: (selectedCal.get(Calendar.MONTH) + 1)) - 1
+                          val d = parts.getOrNull(2)?.toIntOrNull() ?: 1
+                          DatePickerDialog(this@MainActivity, { _, year, month, day ->
+                              selectedDate = String.format(Locale.US, "%04d-%02d-%02d", year, month + 1, day)
+                              text = "Date: $selectedDate"
+                          }, y, m, d).show()
                       }
-                      val pickedCat = categories[catSpinner.selectedItemPosition]
-                      val allTxs = storage.getTransactions()
-                      if (existing != null) {
-                          val idx = allTxs.indexOfFirst { it.id == existing.id }
-                          if (idx >= 0) {
-                              allTxs[idx] = Transaction(
-                                  id = existing.id,
-                                  type = selectedType,
-                                  amount = amt,
-                                  categoryId = pickedCat.id,
-                                  date = selectedDate,
-                                  note = etNote.text.toString().trim()
+                  }
+                  layout.addView(btnDate)
+
+                  val etNote = EditText(this).apply {
+                      hint = "Note (optional, e.g. Uber, Lunch)"
+                      if (existing != null) setText(existing.note)
+                  }
+                  layout.addView(etNote)
+
+                  val title = when {
+                      existing != null -> "Edit Transaction"
+                      selectedType == "income" -> "Add Money (+)"
+                      else -> "Subtract Expense (−)"
+                  }
+
+                  val builder = AlertDialog.Builder(this)
+                      .setTitle(title)
+                      .setView(layout)
+                      .setPositiveButton("Save") { _, _ ->
+                          val amt = etAmount.text.toString().toDoubleOrNull()
+                          if (amt == null || amt <= 0) {
+                              Toast.makeText(this, "Enter a valid amount", Toast.LENGTH_SHORT).show()
+                              return@setPositiveButton
+                          }
+                          val pickedCat = categories[catSpinner.selectedItemPosition]
+                          val allTxs = storage.getTransactions()
+                          if (existing != null) {
+                              val idx = allTxs.indexOfFirst { it.id == existing.id }
+                              if (idx >= 0) {
+                                  allTxs[idx] = Transaction(
+                                      id = existing.id,
+                                      type = selectedType,
+                                      amount = amt,
+                                      categoryId = pickedCat.id,
+                                      date = selectedDate,
+                                      note = etNote.text.toString().trim()
+                                  )
+                              }
+                          } else {
+                              allTxs.add(
+                                  Transaction(
+                                      id = storage.newId(),
+                                      type = selectedType,
+                                      amount = amt,
+                                      categoryId = pickedCat.id,
+                                      date = selectedDate,
+                                      note = etNote.text.toString().trim()
+                                  )
                               )
                           }
-                      } else {
-                          allTxs.add(
-                              Transaction(
-                                  id = storage.newId(),
-                                  type = selectedType,
-                                  amount = amt,
-                                  categoryId = pickedCat.id,
-                                  date = selectedDate,
-                                  note = etNote.text.toString().trim()
-                              )
-                          )
+                          storage.saveTransactions(allTxs)
+                          refreshUI()
                       }
-                      storage.saveTransactions(allTxs)
-                      refreshUI()
-                  }
-                  .setNegativeButton("Cancel", null)
+                      .setNegativeButton("Cancel", null)
 
-              if (existing != null) {
-                  builder.setNeutralButton("Delete") { _, _ ->
-                      val allTxs = storage.getTransactions().filter { it.id != existing.id }
-                      storage.saveTransactions(allTxs)
-                      refreshUI()
-                      Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show()
-                  }
-              }
-
-              builder.show()
-          }
-
-          private fun showCategoriesManagerDialog() {
-              val categories = storage.getCategories()
-              val items = categories.map { "${it.icon}${it.name}" }.toTypedArray()
-
-              AlertDialog.Builder(this)
-                  .setTitle("Categories (Tap to Edit)")
-                  .setItems(items) { _, which ->
-                      showEditCategoryDialog(categories[which])
-                  }
-                  .setPositiveButton("+ New Category") { _, _ ->
-                      showEditCategoryDialog(null)
-                  }
-                  .setNegativeButton("Close", null)
-                  .show()
-          }
-
-          private fun showEditCategoryDialog(existing: Category?) {
-              val layout = LinearLayout(this).apply {
-                  orientation = LinearLayout.VERTICAL
-                  setPadding(52, 32, 52, 16)
-              }
-
-              val etName = EditText(this).apply {
-                  hint = "Category Name (e.g. Transport, Coffee)"
-                  if (existing != null) setText(existing.name)
-              }
-              layout.addView(etName)
-
-              val iconLabel = TextView(this).apply {
-                  text = "Choose Icon"
-                  setPadding(0, 20, 0, 4)
-              }
-              layout.addView(iconLabel)
-
-              val iconSpinner = Spinner(this)
-              iconSpinner.adapter = ArrayAdapter(
-                  this,
-                  android.R.layout.simple_spinner_dropdown_item,
-                  StorageManager.EMOJI_CHOICES
-              )
-              if (existing != null) {
-                  val idx = StorageManager.EMOJI_CHOICES.indexOf(existing.icon)
-                  if (idx >= 0) iconSpinner.setSelection(idx)
-              }
-              layout.addView(iconSpinner)
-
-              val builder = AlertDialog.Builder(this)
-                  .setTitle(if (existing == null) "New Category" else "Edit Category")
-                  .setView(layout)
-                  .setPositiveButton("Save") { _, _ ->
-                      val name = etName.text.toString().trim()
-                      if (name.isEmpty()) {
-                          Toast.makeText(this, "Category name required", Toast.LENGTH_SHORT).show()
-                          return@setPositiveButton
+                  if (existing != null) {
+                      builder.setNeutralButton("Delete") { _, _ ->
+                          val allTxs = storage.getTransactions().filter { it.id != existing.id }
+                          storage.saveTransactions(allTxs)
+                          refreshUI()
+                          Toast.makeText(this, "Deleted", Toast.LENGTH_SHORT).show()
                       }
-                      val pickedIcon = StorageManager.EMOJI_CHOICES[iconSpinner.selectedItemPosition]
-                      val list = storage.getCategories()
-                      if (existing != null) {
-                          val idx = list.indexOfFirst { it.id == existing.id }
-                          if (idx >= 0) {
-                              list[idx] = Category(existing.id, name, pickedIcon)
+                  }
+
+                  builder.show()
+              }
+
+              private fun showCategoriesManagerDialog() {
+                  val categories = storage.getCategories()
+                  val items = categories.map { "${it.icon}  ${it.name}" }.toTypedArray()
+
+                  AlertDialog.Builder(this)
+                      .setTitle("Categories (Tap to Edit)")
+                      .setItems(items) { _, which ->
+                          showEditCategoryDialog(categories[which])
+                      }
+                      .setPositiveButton("+ New Category") { _, _ ->
+                          showEditCategoryDialog(null)
+                      }
+                      .setNegativeButton("Close", null)
+                      .show()
+              }
+
+              private fun showEditCategoryDialog(existing: Category?) {
+                  val layout = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(52, 32, 52, 16)
+                  }
+
+                  val etName = EditText(this).apply {
+                      hint = "Category Name (e.g. Transport, Coffee)"
+                      if (existing != null) setText(existing.name)
+                  }
+                  layout.addView(etName)
+
+                  val iconLabel = TextView(this).apply {
+                      text = "Choose Icon"
+                      setPadding(0, 20, 0, 4)
+                  }
+                  layout.addView(iconLabel)
+
+                  val iconSpinner = Spinner(this)
+                  iconSpinner.adapter = ArrayAdapter(
+                      this,
+                      android.R.layout.simple_spinner_dropdown_item,
+                      StorageManager.EMOJI_CHOICES
+                  )
+                  if (existing != null) {
+                      val idx = StorageManager.EMOJI_CHOICES.indexOf(existing.icon)
+                      if (idx >= 0) iconSpinner.setSelection(idx)
+                  }
+                  layout.addView(iconSpinner)
+
+                  val builder = AlertDialog.Builder(this)
+                      .setTitle(if (existing == null) "New Category" else "Edit Category")
+                      .setView(layout)
+                      .setPositiveButton("Save") { _, _ ->
+                          val name = etName.text.toString().trim()
+                          if (name.isEmpty()) {
+                              Toast.makeText(this, "Category name required", Toast.LENGTH_SHORT).show()
+                              return@setPositiveButton
                           }
-                      } else {
-                          list.add(Category("cat_${storage.newId()}", name, pickedIcon))
+                          val pickedIcon = StorageManager.EMOJI_CHOICES[iconSpinner.selectedItemPosition]
+                          val list = storage.getCategories()
+                          if (existing != null) {
+                              val idx = list.indexOfFirst { it.id == existing.id }
+                              if (idx >= 0) {
+                                  list[idx] = Category(existing.id, name, pickedIcon)
+                              }
+                          } else {
+                              list.add(Category("cat_${storage.newId()}", name, pickedIcon))
+                          }
+                          storage.saveCategories(list)
+                          refreshUI()
                       }
-                      storage.saveCategories(list)
-                      refreshUI()
-                  }
-                  .setNegativeButton("Cancel", null)
+                      .setNegativeButton("Cancel", null)
 
-              if (existing != null) {
-                  builder.setNeutralButton("Delete") { _, _ ->
-                      val list = storage.getCategories()
-                      if (list.size <= 1) {
-                          Toast.makeText(this, "Keep at least 1 category", Toast.LENGTH_SHORT).show()
-                          return@setNeutralButton
+                  if (existing != null) {
+                      builder.setNeutralButton("Delete") { _, _ ->
+                          val list = storage.getCategories()
+                          if (list.size <= 1) {
+                              Toast.makeText(this, "Keep at least 1 category", Toast.LENGTH_SHORT).show()
+                              return@setNeutralButton
+                          }
+                          storage.saveCategories(list.filter { it.id != existing.id })
+                          refreshUI()
                       }
-                      storage.saveCategories(list.filter { it.id != existing.id })
-                      refreshUI()
+                  }
+
+                  builder.show()
+              }
+
+              private inner class TransactionAdapter(
+                  private val items: List<Transaction>,
+                  private val categories: Map<String, Category>,
+                  private val onClick: (Transaction) -> Unit
+              ) : RecyclerView.Adapter<TransactionAdapter.VH>() {
+
+                  inner class VH(view: View) : RecyclerView.ViewHolder(view) {
+                      val icon: TextView = view.findViewById(R.id.tvItemIcon)
+                      val category: TextView = view.findViewById(R.id.tvItemCategory)
+                      val note: TextView = view.findViewById(R.id.tvItemNote)
+                      val date: TextView = view.findViewById(R.id.tvItemDate)
+                      val amount: TextView = view.findViewById(R.id.tvItemAmount)
+                  }
+
+                  override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+                      val v = LayoutInflater.from(parent.context)
+                          .inflate(R.layout.item_transaction, parent, false)
+                      return VH(v)
+                  }
+
+                  override fun getItemCount() = items.size
+
+                  override fun onBindViewHolder(holder: VH, position: Int) {
+                      val tx = items[position]
+                      val cat = categories[tx.categoryId]
+                      holder.icon.text = cat?.icon ?: "🧾"
+                      holder.category.text = cat?.name ?: "Other"
+                      holder.note.text = tx.note
+                      holder.note.visibility = if (tx.note.isBlank()) View.GONE else View.VISIBLE
+                      holder.date.text = tx.date
+
+                      val isIncome = tx.type == "income"
+                      holder.amount.text = (if (isIncome) "+" else "−") + storage.formatMoney(tx.amount)
+                      holder.amount.setTextColor(Color.parseColor(if (isIncome) "#059669" else "#E11D48"))
+
+                      holder.itemView.setOnClickListener { onClick(tx) }
                   }
               }
-
-              builder.show()
           }
+          EOF
 
-          private inner class TransactionAdapter(
-              private val items: List<Transaction>,
-              private val categories: Map<String, Category>,
-              private val onClick: (Transaction) -> Unit
-          ) : RecyclerView.Adapter<TransactionAdapter.VH>() {
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
 
-              inner class VH(view: View) : RecyclerView.ViewHolder(view) {
-                  val icon: TextView = view.findViewById(R.id.tvItemIcon)
-                  val category: TextView = view.findViewById(R.id.tvItemCategory)
-                  val note: TextView = view.findViewById(R.id.tvItemNote)
-                  val date: TextView = view.findViewById(R.id.tvItemDate)
-                  val amount: TextView = view.findViewById(R.id.tvItemAmount)
-              }
-
-              override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-                  val v = LayoutInflater.from(parent.context)
-                      .inflate(R.layout.item_transaction, parent, false)
-                  return VH(v)
-              }
-
-              override fun getItemCount() = items.size
-
-              override fun onBindViewHolder(holder: VH, position: Int) {
-                  val tx = items[position]
-                  val cat = categories[tx.categoryId]
-                  holder.icon.text = cat?.icon ?: "🧾"
-                  holder.category.text = cat?.name ?: "Other"
-                  holder.note.text = tx.note
-                  holder.note.visibility = if (tx.note.isBlank()) View.GONE else View.VISIBLE
-                  holder.date.text = tx.date
-
-                  val isIncome = tx.type == "income"
-                  holder.amount.text = (if (isIncome) "+" else "−") + storage.formatMoney(tx.amount)
-                  holder.amount.setTextColor(Color.parseColor(if (isIncome) "#059669" else "#E11D48"))
-
-                  holder.itemView.setOnClickListener { onClick(tx) }
-              }
-          }
-      }
-      EOF
-
-  - name: Build Debug APK
-    run: gradle assembleDebug --no-daemon
-
-  - name: Upload SpendFlow APK
-    uses: actions/upload-artifact@v4
-    with:
-      name: SpendFlow-APK
-      path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload SpendFlow APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SpendFlow-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
