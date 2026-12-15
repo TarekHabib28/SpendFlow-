@@ -1,0 +1,687 @@
+name: Build SpendFlow Android APK
+​on:
+push:
+branches: [ main, master ]
+workflow_dispatch:
+​jobs:
+build-apk:
+runs-on: ubuntu-latest
+​steps:
+- name: Set up JDK 17
+uses: actions/setup-java@v4
+with:
+java-version: '17'
+distribution: 'temurin'
+​- name: Set up Android SDK
+uses: android-actions/setup-android@v3
+​- name: Set up Gradle 8.7
+uses: gradle/actions/setup-gradle@v4
+with:
+gradle-version: '8.7'
+​- name: Generate Native Android Project Files
+run: |
+mkdir -p app/src/main/java/com/spendflow/tracker
+mkdir -p app/src/main/res/layout
+mkdir -p app/src/main/res/drawable
+mkdir -p app/src/main/res/values
+mkdir -p app/src/main/res/xml
+​cat << 'EOF' > settings.gradle.kts
+pluginManagement {
+repositories {
+google()
+mavenCentral()
+gradlePluginPortal()
+}
+}
+dependencyResolutionManagement {
+repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+repositories {
+google()
+mavenCentral()
+}
+}
+rootProject.name = "SpendFlow"
+include(":app")
+EOF
+​cat << 'EOF' > build.gradle.kts
+plugins {
+id("com.android.application") version "8.5.2" apply false
+id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+}
+EOF
+​cat << 'EOF' > gradle.properties
+org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+android.useAndroidX=true
+kotlin.code.style=official
+android.nonTransitiveRClass=true
+EOF
+​cat << 'EOF' > app/build.gradle.kts
+plugins {
+id("com.android.application")
+id("org.jetbrains.kotlin.android")
+}
+​android {
+namespace = "com.spendflow.tracker"
+compileSdk = 34
+​defaultConfig {
+applicationId = "com.spendflow.tracker"
+minSdk = 24
+targetSdk = 34
+versionCode = 1
+versionName = "1.0"
+}
+​buildTypes {
+release {
+isMinifyEnabled = false
+}
+}
+​compileOptions {
+sourceCompatibility = JavaVersion.VERSION_17
+targetCompatibility = JavaVersion.VERSION_17
+}
+​kotlinOptions {
+jvmTarget = "17"
+}
+}
+​dependencies {
+implementation("androidx.core:core-ktx:1.13.1")
+implementation("androidx.appcompat:appcompat:1.7.0")
+implementation("com.google.android.material:material:1.12.0")
+implementation("androidx.recyclerview:recyclerview:1.3.2")
+}
+EOF
+​cat << 'EOF' > app/src/main/AndroidManifest.xml
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+​<application
+android:allowBackup="true"
+android:icon="@drawable/ic_launcher"
+android:label="SpendFlow"
+android:roundIcon="@drawable/ic_launcher"
+android:supportsRtl="false"
+android:theme="@style/Theme.SpendFlow">
+​<activity
+android:name=".MainActivity"
+android:exported="true"
+android:launchMode="singleTop"
+android:windowSoftInputMode="adjustResize">
+<intent-filter>
+<action android:name="android.intent.action.MAIN" />
+<category android:name="android.intent.category.LAUNCHER" />
+</intent-filter>
+</activity>
+​<receiver
+android:name=".SpendFlowWidgetProvider"
+android:exported="true"
+android:label="SpendFlow Monthly Widget">
+<intent-filter>
+<action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+</intent-filter>
+<meta-data
+android:name="android.appwidget.provider"
+android:resource="@xml/spendflow_widget_info" />
+</receiver>
+​</application>
+</manifest>
+EOF
+​cat << 'EOF' > app/src/main/res/drawable/ic_launcher.xml
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+android:width="108dp"
+android:height="108dp"
+android:viewportWidth="108"
+android:viewportHeight="108">
+<path
+android:fillColor="#4F46E5"
+android:pathData="M0,0h108v108h-108z" />
+<path
+android:fillColor="#FFFFFF"
+android:pathData="M56,28h-4v6.2c-6.8,0.8 -12,5.3 -12,11.6 0,6.8 5.2,10.2 13.4,12.2 6.8,1.6 8.2,3.8 8.2,6.4 0,2.8 -2.5,5.2 -7.6,5.2 -5.2,0 -8.2,-2.2 -9.2,-6h-6.6c0.9,6.2 5.4,10.2 12.8,11.2V80h4v-5.2c7.2,-0.9 12.8,-5.4 12.8,-11.8 0,-7.4 -5.4,-10.6 -13.6,-12.5 -6.2,-1.5 -7.8,-3.3 -7.8,-5.8 0,-2.6 2.3,-4.8 6.8,-4.8 4.6,0 7,2 7.8,5.2h6.4c-0.8,-5.4 -4.6,-9.4 -11.4,-10.8V28z" />
+</vector>
+EOF
+​cat << 'EOF' > app/src/main/res/drawable/bg_balance_card.xml
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+android:shape="rectangle">
+<gradient
+android:angle="135"
+android:startColor="#1E1B4B"
+android:centerColor="#312E81"
+android:endColor="#4338CA" />
+<corners android:radius="22dp" />
+</shape>
+EOF
+​cat << 'EOF' > app/src/main/res/drawable/bg_surface_card.xml
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+android:shape="rectangle">
+<solid android:color="#FFFFFF" />
+<stroke android:width="1dp" android:color="#E2E8F0" />
+<corners android:radius="16dp" />
+</shape>
+EOF
+​cat << 'EOF' > app/src/main/res/drawable/bg_widget.xml
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+android:shape="rectangle">
+<solid android:color="#E6131C31" />
+<stroke android:width="1dp" android:color="#33FFFFFF" />
+<corners android:radius="20dp" />
+</shape>
+EOF
+​cat << 'EOF' > app/src/main/res/drawable/bg_btn_green.xml
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+android:shape="rectangle">
+<solid android:color="#059669" />
+<corners android:radius="14dp" />
+</shape>
+EOF
+​cat << 'EOF' > app/src/main/res/drawable/bg_btn_red.xml
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+android:shape="rectangle">
+<solid android:color="#E11D48" />
+<corners android:radius="14dp" />
+</shape>
+EOF
+​cat << 'EOF' > app/src/main/res/values/themes.xml
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<style name="Theme.SpendFlow" parent="Theme.Material3.Light.NoActionBar">
+<item name="colorPrimary">#4F46E5</item>
+<item name="android:statusBarColor">#0F172A</item>
+<item name="android:windowBackground">#F8FAFC</item>
+</style>
+</resources>
+EOF
+​cat << 'EOF' > app/src/main/res/xml/spendflow_widget_info.xml
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+android:minWidth="250dp"
+android:minHeight="110dp"
+android:targetCellWidth="4"
+android:targetCellHeight="2"
+android:updatePeriodMillis="1800000"
+android:initialLayout="@layout/widget_spendflow"
+android:resizeMode="horizontal|vertical"
+android:widgetCategory="home_screen" />
+EOF
+​cat << 'EOF' > app/src/main/res/layout/widget_spendflow.xml
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+android:id="@+id/widgetRoot"
+android:layout_width="match_parent"
+android:layout_height="match_parent"
+android:background="@drawable/bg_widget"
+android:orientation="vertical"
+android:padding="14dp">
+​<LinearLayout
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:orientation="horizontal">
+​<TextView
+android:layout_width="0dp"
+android:layout_height="wrap_content"
+android:layout_weight="1"
+android:text="SPENDFLOW"
+android:textColor="#94A3B8"
+android:textSize="11sp"
+android:textStyle="bold" />
+​<TextView
+android:id="@+id/widgetMonth"
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:text="THIS MONTH"
+android:textColor="#A5B4FC"
+android:textSize="11sp"
+android:textStyle="bold" />
+</LinearLayout>
+​<TextView
+android:id="@+id/widgetBalance"
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:layout_marginTop="4dp"
+android:text="$0.00"
+android:textColor="#FFFFFF"
+android:textSize="26sp"
+android:textStyle="bold" />
+​<LinearLayout
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:layout_marginTop="4dp"
+android:orientation="horizontal">
+​<TextView
+android:id="@+id/widgetIncome"
+android:layout_width="0dp"
+android:layout_height="wrap_content"
+android:layout_weight="1"
+android:text="▲ $0.00"
+android:textColor="#34D399"
+android:textSize="12sp"
+android:textStyle="bold" />
+​<TextView
+android:id="@+id/widgetExpense"
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:text="▼ $0.00"
+android:textColor="#FB7185"
+android:textSize="12sp"
+android:textStyle="bold" />
+</LinearLayout>
+​<LinearLayout
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:layout_marginTop="10dp"
+android:orientation="horizontal">
+​<TextView
+android:id="@+id/widgetBtnAdd"
+android:layout_width="0dp"
+android:layout_height="38dp"
+android:layout_marginEnd="6dp"
+android:layout_weight="1"
+android:background="@drawable/bg_btn_green"
+android:gravity="center"
+android:text="+ Add"
+android:textColor="#FFFFFF"
+android:textSize="13sp"
+android:textStyle="bold" />
+​<TextView
+android:id="@+id/widgetBtnSub"
+android:layout_width="0dp"
+android:layout_height="38dp"
+android:layout_marginStart="6dp"
+android:layout_weight="1"
+android:background="@drawable/bg_btn_red"
+android:gravity="center"
+android:text="− Spend"
+android:textColor="#FFFFFF"
+android:textSize="13sp"
+android:textStyle="bold" />
+</LinearLayout>
+</LinearLayout>
+EOF
+​cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+android:layout_width="match_parent"
+android:layout_height="match_parent"
+android:background="#F8FAFC"
+android:fillViewport="true">
+​<LinearLayout
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:orientation="vertical"
+android:padding="16dp">
+​<LinearLayout
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:gravity="center_vertical"
+android:orientation="horizontal"
+android:paddingBottom="12dp">
+​<LinearLayout
+android:layout_width="0dp"
+android:layout_height="wrap_content"
+android:layout_weight="1"
+android:orientation="vertical">
+​<TextView
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:text="SpendFlow"
+android:textColor="#0F172A"
+android:textSize="22sp"
+android:textStyle="bold" />
+​<TextView
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:text="Monthly Expense Tracker"
+android:textColor="#64748B"
+android:textSize="12sp" />
+</LinearLayout>
+​<Button
+android:id="@+id/btnCurrency"
+style="@style/Widget.Material3.Button.OutlinedButton"
+android:layout_width="wrap_content"
+android:layout_height="40dp"
+android:layout_marginEnd="6dp"
+android:minWidth="48dp"
+android:paddingStart="10dp"
+android:paddingEnd="10dp"
+android:text="$"
+android:textColor="#0F172A"
+android:textSize="13sp" />
+​<Button
+android:id="@+id/btnCategories"
+style="@style/Widget.Material3.Button.TonalButton"
+android:layout_width="wrap_content"
+android:layout_height="40dp"
+android:paddingStart="14dp"
+android:paddingEnd="14dp"
+android:text="Categories"
+android:textSize="13sp" />
+</LinearLayout>
+​<LinearLayout
+android:layout_width="match_parent"
+android:layout_height="48dp"
+android:layout_marginBottom="14dp"
+android:background="@drawable/bg_surface_card"
+android:gravity="center_vertical"
+android:orientation="horizontal"
+android:paddingStart="8dp"
+android:paddingEnd="8dp">
+​<TextView
+android:id="@+id/btnPrevMonth"
+android:layout_width="40dp"
+android:layout_height="40dp"
+android:gravity="center"
+android:text="‹"
+android:textColor="#0F172A"
+android:textSize="24sp"
+android:textStyle="bold" />
+​<TextView
+android:id="@+id/tvCurrentMonth"
+android:layout_width="0dp"
+android:layout_height="wrap_content"
+android:layout_weight="1"
+android:gravity="center"
+android:text="December 2026"
+android:textColor="#0F172A"
+android:textSize="16sp"
+android:textStyle="bold" />
+​<TextView
+android:id="@+id/btnNextMonth"
+android:layout_width="40dp"
+android:layout_height="40dp"
+android:gravity="center"
+android:text="›"
+android:textColor="#0F172A"
+android:textSize="24sp"
+android:textStyle="bold" />
+</LinearLayout>
+​<LinearLayout
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:layout_marginBottom="14dp"
+android:background="@drawable/bg_balance_card"
+android:orientation="vertical"
+android:padding="20dp">
+​<TextView
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:text="MONTHLY BALANCE"
+android:textColor="#C7D2FE"
+android:textSize="12sp"
+android:textStyle="bold" />
+​<TextView
+android:id="@+id/tvBalance"
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:layout_marginTop="4dp"
+android:layout_marginBottom="16dp"
+android:text="$0.00"
+android:textColor="#FFFFFF"
+android:textSize="34sp"
+android:textStyle="bold" />
+​<LinearLayout
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:orientation="horizontal">
+​<LinearLayout
+android:layout_width="0dp"
+android:layout_height="wrap_content"
+android:layout_weight="1"
+android:orientation="vertical">
+​<TextView
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:text="Income"
+android:textColor="#A5B4FC"
+android:textSize="12sp" />
+​<TextView
+android:id="@+id/tvIncome"
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:text="+$0.00"
+android:textColor="#6EE7B7"
+android:textSize="17sp"
+android:textStyle="bold" />
+</LinearLayout>
+​<LinearLayout
+android:layout_width="0dp"
+android:layout_height="wrap_content"
+android:layout_weight="1"
+android:orientation="vertical">
+​<TextView
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:text="Expenses"
+android:textColor="#A5B4FC"
+android:textSize="12sp" />
+​<TextView
+android:id="@+id/tvExpense"
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:text="-$0.00"
+android:textColor="#FDA4AF"
+android:textSize="17sp"
+android:textStyle="bold" />
+</LinearLayout>
+</LinearLayout>
+</LinearLayout>
+​<LinearLayout
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:layout_marginBottom="20dp"
+android:orientation="horizontal">
+​<TextView
+android:id="@+id/btnAddMoney"
+android:layout_width="0dp"
+android:layout_height="52dp"
+android:layout_marginEnd="6dp"
+android:layout_weight="1"
+android:background="@drawable/bg_btn_green"
+android:gravity="center"
+android:text="+ Add Money"
+android:textColor="#FFFFFF"
+android:textSize="16sp"
+android:textStyle="bold" />
+​<TextView
+android:id="@+id/btnSubtractMoney"
+android:layout_width="0dp"
+android:layout_height="52dp"
+android:layout_marginStart="6dp"
+android:layout_weight="1"
+android:background="@drawable/bg_btn_red"
+android:gravity="center"
+android:text="− Subtract"
+android:textColor="#FFFFFF"
+android:textSize="16sp"
+android:textStyle="bold" />
+</LinearLayout>
+​<LinearLayout
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:layout_marginBottom="8dp"
+android:orientation="horizontal">
+​<TextView
+android:layout_width="0dp"
+android:layout_height="wrap_content"
+android:layout_weight="1"
+android:text="Transactions"
+android:textColor="#0F172A"
+android:textSize="16sp"
+android:textStyle="bold" />
+​<TextView
+android:id="@+id/tvTxCount"
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:text="0 entries"
+android:textColor="#64748B"
+android:textSize="13sp" />
+</LinearLayout>
+​<TextView
+android:id="@+id/tvEmptyState"
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:layout_marginBottom="16dp"
+android:background="@drawable/bg_surface_card"
+android:gravity="center"
+android:padding="24dp"
+android:text="No transactions this month.\nTap + Add Money or − Subtract to begin."
+android:textColor="#64748B"
+android:textSize="14sp"
+android:visibility="gone" />
+​<androidx.recyclerview.widget.RecyclerView
+android:id="@+id/rvTransactions"
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:layout_marginBottom="18dp"
+android:nestedScrollingEnabled="false" />
+​<LinearLayout
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:layout_marginBottom="24dp"
+android:background="@drawable/bg_surface_card"
+android:orientation="vertical"
+android:padding="14dp">
+​<TextView
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:layout_marginBottom="8dp"
+android:text="Monthly Notes"
+android:textColor="#0F172A"
+android:textSize="15sp"
+android:textStyle="bold" />
+​<EditText
+android:id="@+id/etMonthlyNotes"
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:background="#F1F5F9"
+android:gravity="top|start"
+android:hint="Write your monthly budget reminders or notes here..."
+android:inputType="textMultiLine|textCapSentences"
+android:minLines="3"
+android:padding="12dp"
+android:textColor="#0F172A"
+android:textColorHint="#94A3B8"
+android:textSize="14sp" />
+</LinearLayout>
+​</LinearLayout>
+</androidx.core.widget.NestedScrollView>
+EOF
+​cat << 'EOF' > app/src/main/res/layout/item_transaction.xml
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+android:layout_width="match_parent"
+android:layout_height="wrap_content"
+android:layout_marginBottom="8dp"
+android:background="@drawable/bg_surface_card"
+android:gravity="center_vertical"
+android:orientation="horizontal"
+android:padding="12dp">
+​<TextView
+android:id="@+id/tvItemIcon"
+android:layout_width="42dp"
+android:layout_height="42dp"
+android:layout_marginEnd="12dp"
+android:background="#F1F5F9"
+android:gravity="center"
+android:text="🍔"
+android:textSize="20sp" />
+​<LinearLayout
+android:layout_width="0dp"
+android:layout_height="wrap_content"
+android:layout_weight="1"
+android:orientation="vertical">
+​<TextView
+android:id="@+id/tvItemCategory"
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:text="Food"
+android:textColor="#0F172A"
+android:textSize="15sp"
+android:textStyle="bold" />
+​<TextView
+android:id="@+id/tvItemNote"
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:ellipsize="end"
+android:maxLines="1"
+android:text="Lunch"
+android:textColor="#64748B"
+android:textSize="13sp" />
+​<TextView
+android:id="@+id/tvItemDate"
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:text="2026-12-15"
+android:textColor="#94A3B8"
+android:textSize="11sp" />
+</LinearLayout>
+​<TextView
+android:id="@+id/tvItemAmount"
+android:layout_width="wrap_content"
+android:layout_height="wrap_content"
+android:text="-$15.00"
+android:textColor="#E11D48"
+android:textSize="15sp"
+android:textStyle="bold" />
+</LinearLayout>
+EOF
+​cat << 'EOF' > app/src/main/java/com/spendflow/tracker/StorageManager.kt
+package com.spendflow.tracker
+​import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
+import java.util.UUID
+​data class Category(
+val id: String,
+var name: String,
+var icon: String
+)
+​data class Transaction(
+val id: String,
+var type: String,
+var amount: Double,
+var categoryId: String,
+var date: String,
+var note: String
+)
+​data class MonthlySummary(
+val balance: Double,
+val income: Double,
+val expense: Double
+)
+​class StorageManager(context: Context) {
+​private val prefs = context.getSharedPreferences("spendflow_prefs", Context.MODE_PRIVATE)
+​companion object {
+val CURRENCIES = listOf("$", "EGP ", "€", "£", "SAR ")
+val EMOJI_CHOICES = listOf("🍔", "🚌", "🛒", "💡", "💊", "💰", "☕", "⛽", "🏠", "🎬", "🎓", "🧾")
+}
+​fun getCurrencySymbol(): String {
+val idx = prefs.getInt("currency_idx", 0)
+return CURRENCIES.getOrElse(idx) { "$" }
+}
+​fun cycleCurrency(): String {
+val next = (prefs.getInt("currency_idx", 0) + 1) % CURRENCIES.size
+prefs.edit().putInt("currency_idx", next).apply()
+return CURRENCIES[next]
+}
+​fun formatMoney(amount: Double): String {
+val sym = getCurrencySymbol()
+val absVal = String.format(Locale.US, "%,.2f", kotlin.math.abs(amount))
+return if (amount < 0) "-symabsVal" else "symabsVal"
+}
+​fun getCategories(): MutableList<Category> {
+val raw = prefs.getString("categories", null)
+if (raw == null) {
+val defaults = mutableListOf(
+Category("cat_food", "Food & Dining", "🍔"),
+Category("cat_transport", "Transport", "🚌"),
+Category("cat_shopping", "Shopping", "🛒"),
+Category("cat_bills", "Bills & Utilities", "💡"),
+Category("cat_health", "Health", "💊"),
+Category("cat_salary", "Income / Salary", "💰"),
+Category("cat_other", "Other", "🧾")
+)
+saveCate
